@@ -28,16 +28,20 @@ def within_a_years_move(clearing_price: Optional[float], last_price: Optional[fl
     return min(max(clearing_price, last_price / (1.0 + limit)), last_price * (1.0 + limit))
 
 
-def from_a_share_of_the_clearing_price(clearing_price: Optional[float], last_price: Optional[float],
-                                       limit: float = PRICE_MOVE_LIMIT_PER_YEAR) -> Optional[float]:
-    """The year's price as `within_a_years_move` holds it, the rise measured from no less than `limit` of a clearing
-    price above last year's: a share of last year's price is no step at all for a good priced at next to nothing (a
-    by-product that has found a user), and a price within reach of its clearing price moves as it did. The gap to a
-    clearing price that stays put then shrinks every year and is never overshot."""
-    held = within_a_years_move(clearing_price, last_price, limit)
-    if held is None or last_price is None or not last_price > 0.0 or not math.isfinite(clearing_price):
-        return held
-    return max(held, min(clearing_price, limit * clearing_price * (1.0 + limit)))
+NEXT_TO_NOTHING_SHARE = 1e-6      # a numerical bound: a price under this share of its clearing price is no price (the
+                                  # opening gives a by-product nobody is reckoned to pay for the smallest price told from zero)
+
+
+def from_next_to_nothing(clearing_price: Optional[float], last_price: Optional[float],
+                         limit: float = PRICE_MOVE_LIMIT_PER_YEAR) -> Optional[float]:
+    """The year's price as `within_a_years_move` holds it, except from a price of next to nothing (under
+    `NEXT_TO_NOTHING_SHARE` of the clearing price): a share of such a price is no step at all, so a by-product that has
+    found a user would never reach what it is worth. That market enters at `limit` of its clearing price, and moves
+    from there as any other."""
+    if (clearing_price is not None and last_price is not None and last_price > 0.0 and math.isfinite(clearing_price)
+            and last_price < clearing_price * NEXT_TO_NOTHING_SHARE):
+        return clearing_price * limit
+    return within_a_years_move(clearing_price, last_price, limit)
 
 
 def as_found(price: Optional[float], _last_price: Optional[float]) -> Optional[float]:
