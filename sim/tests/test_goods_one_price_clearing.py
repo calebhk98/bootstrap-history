@@ -8,7 +8,7 @@ import unittest
 from sim.economy import goods_market
 from sim.economy.fresh_supply import FreshCurve
 from sim.economy import price_step
-from sim.economy.goods_clear_one_price import (bid_top_at, clearing_price, pairing_of, price_moved_from, price_where_supply_meets, quote_moved,
+from sim.economy.goods_clear_one_price import (bid_top_at, clearing_price, most_a_funded_bid_pays, pairing_of, price_moved_from, price_where_supply_meets, quote_moved,
                                                 supply_at, untraded_quote)
 from sim.economy.stock_supply import StockCurve
 from sim.economy.types import QUOTE_BEST_UNFILLED_BID, QUOTE_LOWEST_UNFILLED_ASK, Bid, Fill, Offer, Quote
@@ -249,6 +249,21 @@ class PairingOf(unittest.TestCase):
 
     def test_no_fills_pair_nothing(self):
         self.assertEqual(pairing_of([]).quantity, ())
+
+
+class MostAFundedBidPays(unittest.TestCase):
+    def bid(self, top, budget):
+        return Bid("buyer", "good", "area", "tile", 5.0, 0.0, 1.0, 0.0, budget, maximum_price=top)
+
+    def test_the_highest_top_among_the_bids_with_coin_behind_them(self):
+        self.assertEqual(most_a_funded_bid_pays([self.bid(3.0, 10.0), self.bid(7.0, 10.0), self.bid(90.0, 0.0)]), 7.0)
+
+    def test_a_funded_bid_naming_no_top_makes_it_endless(self):
+        self.assertEqual(most_a_funded_bid_pays([self.bid(3.0, 10.0), self.bid(math.inf, 10.0)]), math.inf)
+
+    def test_no_funded_bid_pays_nothing(self):
+        self.assertEqual(most_a_funded_bid_pays([self.bid(3.0, 0.0)]), 0.0)
+        self.assertEqual(most_a_funded_bid_pays([]), 0.0)
 
 
 if __name__ == "__main__":

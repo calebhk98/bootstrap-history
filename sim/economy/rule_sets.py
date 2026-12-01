@@ -75,6 +75,7 @@ class RuleSet:
     plot_keeps_what_it_makes_beside: Callable   # () -> whether a household books what its plot's crops make besides them (the straw of its grain), offers it, and leaves what is unsold (plot_spare.py)
     plot_plan_hours_kept: Callable      # (the hours a household's own-plot plan takes) -> the hours of them kept back from hired work whatever the wage (plot_plan.py)
     wage_floor_of_a_worker: Callable    # (priced needs, plot options, fertility, a worker's hours, people a worker keeps, hectares an hour takes by recipe, hectares held, the state's share by good) -> the least a worker sells his year for (labour_ask_floor.py)
+    room_for_hours: Callable            # (what a run leaves for its hours at a slice of workplaces, the producer's coin, the value of inputs it holds, the runs staffed through the slice, the inputs' cost a run) -> the most the hours of a run are bid (labour_demand.py)
     plot_means_top: Callable            # (a recipe a plot works, the goods' specs, the wage an hour of it earns) -> {good: the most a unit of its tools or plant is worth to the household} (plot_means.py)
     stock_floor_price: Callable         # (the reservation a seller posted for its stock) -> the price under which its supply curve keeps every unit (stock_supply.py)
     spin_up_coin_wear: Callable         # (coin's declared wear share, whether the economy is settling, the coin stock, coin the mint struck this year net of melting) -> the share of each holding that wears this year (spin_up_coin.py)
@@ -104,7 +105,8 @@ def hold_to_stock_alone(expected_sales, output_cannot_be_kept=None):
 def schedule_bids_with_coin_cost(setup, record, view, plans, bid_table) -> None:
     """Each producer bids for hours as a schedule over the wage (labour_demand.py), a run's cost counting its coin."""
     labour_demand.write_schedule_bids(setup, record, view, plans, bid_table,
-                                      coin_charge=coin_cost.charge_at_the_going_rate(setup, view))
+                                      coin_charge=coin_cost.charge_at_the_going_rate(setup, view),
+                                      room_for_hours=of(setup).room_for_hours)
 
 
 def no_respend(_setup, _record, _view, _ledger, _left_markets, _basket_of, _orders) -> None:
@@ -152,6 +154,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                     plot_keeps_what_it_makes_beside=plot_spare.left_on_the_field,
                     plot_plan_hours_kept=plot_plan.kept_whatever_the_wage,
                     wage_floor_of_a_worker=labour_ask_floor.wage_floor_per_worker_year,
+                    room_for_hours=labour_demand.room_for_hours_as_it_is_worth,
                     plot_means_top=plot_means.means_at_any_price,
                     stock_floor_price=stock_supply.kept_under_the_carrying_value,
                     spin_up_coin_wear=spin_up_coin.as_declared,
@@ -198,6 +201,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                       plot_keeps_what_it_makes_beside=plot_spare.kept_and_offered,
                       plot_plan_hours_kept=plot_plan.left_to_the_wage,
                       wage_floor_of_a_worker=labour_ask_floor.worth_on_the_plot_per_worker_year,
+                      room_for_hours=labour_demand.room_for_hours_within_the_coin,
                       plot_means_top=plot_means.worth_of_means,
                       stock_floor_price=stock_supply.kept_under_the_carrying_value,
                       spin_up_coin_wear=spin_up_coin.no_more_than_struck_while_settling,

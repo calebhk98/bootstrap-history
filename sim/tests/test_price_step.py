@@ -52,6 +52,19 @@ class FromNextToNothing(unittest.TestCase):
         self.assertAlmostEqual(from_next_to_nothing(2.0, just_a_price, LIMIT), just_a_price * (1.0 + LIMIT))
         self.assertAlmostEqual(from_next_to_nothing(2.0, just_a_price / 1.02, LIMIT), 2.0 * LIMIT)
 
+    def test_the_clearing_price_is_read_no_higher_than_what_the_buyers_bids_are_worth(self):
+        # almost nothing on offer puts the clearing price a million times up; the bids are worth three at most
+        self.assertAlmostEqual(from_next_to_nothing(8.0e7, 1e-9, LIMIT, worth=3.0), 3.0 * LIMIT)
+
+    def test_an_ordinary_price_is_not_next_to_nothing_because_almost_nothing_is_on_offer(self):
+        self.assertAlmostEqual(from_next_to_nothing(8.0e7, LAST, LIMIT, worth=24.0), LAST * (1.0 + LIMIT))
+
+    def test_with_no_bid_naming_a_worth_a_price_is_never_read_as_next_to_nothing(self):
+        self.assertAlmostEqual(from_next_to_nothing(8.0e7, LAST, LIMIT, worth=math.inf), LAST * (1.0 + LIMIT))
+
+    def test_within_a_years_move_takes_the_worth_and_ignores_it(self):
+        self.assertEqual(within_a_years_move(800.0, LAST, LIMIT, worth=3.0), within_a_years_move(800.0, LAST, LIMIT))
+
     def test_the_gap_to_a_clearing_price_that_stays_put_shrinks_every_year_and_is_never_overshot(self):
         price, gaps = 1e-9, []
         for _year in range(12):

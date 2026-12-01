@@ -90,10 +90,29 @@ def runs_held_back_for_stock(runs_that_pay: float, runs_its_stock_calls_for: flo
     return max(0.0, runs_that_pay - runs_its_stock_calls_for)
 
 
-def schedule(producer: Producer, recipe: Recipe, view, cash: float, coin_charge: float = 0.0) -> Tuple[float, List[LabourBid]]:
+def room_for_hours_as_it_is_worth(room_for_hours: float, _coin: float, _held_input_value: float, _runs_staffed: float,
+                                  _input_cost_per_run: float) -> float:
+    """The most the hours of a run may cost at a slice of workplaces: what the run leaves for them."""
+    return room_for_hours
+
+
+def room_for_hours_within_the_coin(room_for_hours: float, coin: float, held_input_value: float, runs_staffed: float,
+                                   input_cost_per_run: float) -> float:
+    """The same, and no more than the coin leaves a run once the inputs of every run staffed through this slice are
+    paid for (`runs_staffed`: the runs of this slice and the dearer-to-forgo ones before it). The runs a producer may
+    staff are held to its coin at last year's wage (`most_runs_wanted`); hired at a higher wage the hours took the coin
+    its inputs needed, and a year's hired hands made nothing for want of inputs that cost a sliver of the wages."""
+    if not runs_staffed > 0.0:
+        return room_for_hours
+    return min(room_for_hours, max(0.0, (max(coin, 0.0) + held_input_value) / runs_staffed - input_cost_per_run))
+
+
+def schedule(producer: Producer, recipe: Recipe, view, cash: float, coin_charge: float = 0.0,
+             room_for_hours=room_for_hours_as_it_is_worth) -> Tuple[float, List[LabourBid]]:
     """(the most runs the producer's bids would staff, its bids for the year's hours: one per slice of its workplaces
     and trade, `slice_worths`); nothing for a producer that is idle or whose run brings in nothing. `coin_charge` is
-    the share of what a run pays in advance that its coin costs (coin_cost.py): inputs and hours carry it, rent does not."""
+    the share of what a run pays in advance that its coin costs (coin_cost.py): inputs and hours carry it, rent does not.
+    `room_for_hours` holds what each slice bids for its hours (`room_for_hours_as_it_is_worth`, `room_for_hours_within_the_coin`)."""
     if producer.idle_years > 0 or producer.capacity_runs <= 0.0:
         return 0.0, []
     producer = with_practised_yield(producer, recipe)
@@ -120,8 +139,11 @@ def schedule(producer: Producer, recipe: Recipe, view, cash: float, coin_charge:
     held_back = runs_held_back_for_stock(paying, for_stock)
     most = most_runs_wanted(producer, cash, paid_now, held_value)
     bids = []
+    staffed = 0.0
     for runs, room in slice_worths(producer.capacity_runs, most, revenue, other_cost, runs_held_back=held_back):
-        ceilings = joint_labour_ceilings(recipe.labour_hours, wages, coin_cost.left_for_hours(room, coin_charge))
+        staffed += runs
+        ceilings = joint_labour_ceilings(recipe.labour_hours, wages, room_for_hours(
+            coin_cost.left_for_hours(room, coin_charge), cash, held_value, staffed, paid_now - labour_cost))
         bids.extend(LabourBid(producer.agent_id, trade, view.area_of(trade, producer.tile), runs * recipe.labour_hours[trade],
                               ceilings[trade]) for trade in sorted(recipe.labour_hours) if trade in ceilings)
     return max(0.0, min(producer.capacity_runs, most) - held_back), bids
@@ -132,7 +154,8 @@ def schedule_bids(producer: Producer, recipe: Recipe, view, cash: float, coin_ch
     return schedule(producer, recipe, view, cash, coin_charge)[1]
 
 
-def write_schedule_bids(setup, record, view, plans, bid_table, cash_of: Optional[callable] = None, coin_charge: float = 0.0) -> None:
+def write_schedule_bids(setup, record, view, plans, bid_table, cash_of: Optional[callable] = None, coin_charge: float = 0.0,
+                        room_for_hours=room_for_hours_as_it_is_worth) -> None:
     """Every producer's schedule of labour bids into the year's bid table, in the producers' saved order. The plan
     (`plans`, the year's plan table) was drawn at last year's wage; the schedule says what the producer would staff at
     every wage, so a working producer's planned runs are raised to the most its schedule would staff: the hours it
@@ -143,7 +166,7 @@ def write_schedule_bids(setup, record, view, plans, bid_table, cash_of: Optional
         producer = record.producers[producer_id]
         cash = record.book.balance(producer_id, money) if cash_of is None else cash_of(producer_id)
         cash = plant_coin.coin_for_runs(setup, record, view, producer, cash)       # the plant it means to rebuild is paid for first
-        most, bids = schedule(producer, setup.recipes[producer.recipe_id], view, cash, coin_charge)
+        most, bids = schedule(producer, setup.recipes[producer.recipe_id], view, cash, coin_charge, room_for_hours)
         place = None if plans is None else plans.position.get(producer_id)
         if place is not None and plans.runs[place] > 0.0 and most > plans.runs[place]:
             plans.runs[place] = most

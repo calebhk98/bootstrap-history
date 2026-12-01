@@ -19,10 +19,10 @@ PRICE_MOVE_LIMIT_PER_YEAR = declare(
 
 
 def within_a_years_move(clearing_price: Optional[float], last_price: Optional[float],
-                        limit: float = PRICE_MOVE_LIMIT_PER_YEAR) -> Optional[float]:
+                        limit: float = PRICE_MOVE_LIMIT_PER_YEAR, worth: Optional[float] = None) -> Optional[float]:
     """The year's price: `clearing_price` held within `limit` of `last_price` (up to it times one plus the limit, down
     to it over one plus the limit); the clearing price itself where the market has no price yet. None where there is no
-    clearing price."""
+    clearing price. `worth` (the most the buyers' bids pay) is not read here."""
     if clearing_price is None or last_price is None or not last_price > 0.0:
         return clearing_price
     return min(max(clearing_price, last_price / (1.0 + limit)), last_price * (1.0 + limit))
@@ -33,14 +33,20 @@ NEXT_TO_NOTHING_SHARE = 1e-6      # a numerical bound: a price under this share 
 
 
 def from_next_to_nothing(clearing_price: Optional[float], last_price: Optional[float],
-                         limit: float = PRICE_MOVE_LIMIT_PER_YEAR) -> Optional[float]:
-    """The year's price as `within_a_years_move` holds it, except from a price of next to nothing (under
-    `NEXT_TO_NOTHING_SHARE` of the clearing price): a share of such a price is no step at all, so a by-product that has
-    found a user would never reach what it is worth. That market enters at `limit` of its clearing price, and moves
-    from there as any other."""
-    if (clearing_price is not None and last_price is not None and last_price > 0.0 and math.isfinite(clearing_price)
-            and last_price < clearing_price * NEXT_TO_NOTHING_SHARE):
-        return clearing_price * limit
+                         limit: float = PRICE_MOVE_LIMIT_PER_YEAR, worth: Optional[float] = None) -> Optional[float]:
+    """The year's price as `within_a_years_move` holds it, except from a price of next to nothing: a share of such a
+    price is no step at all, so a by-product that has found a user would never reach what it is worth. The price is
+    read against the clearing price, or against `worth` where that is lower (the most the buyers' bids pay: with almost
+    nothing on offer the clearing price alone can stand a million times above any price); under `NEXT_TO_NOTHING_SHARE`
+    of that the market enters at `limit` of it, and moves from there as any other. With a `worth` that is not finite
+    no price is read as next to nothing."""
+    if clearing_price is None or last_price is None or not last_price > 0.0 or not math.isfinite(clearing_price):
+        return within_a_years_move(clearing_price, last_price, limit)
+    if worth is not None and not math.isfinite(worth):
+        return within_a_years_move(clearing_price, last_price, limit)
+    reach = clearing_price if worth is None else min(clearing_price, worth)
+    if last_price < reach * NEXT_TO_NOTHING_SHARE:
+        return reach * limit
     return within_a_years_move(clearing_price, last_price, limit)
 
 

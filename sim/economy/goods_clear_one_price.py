@@ -99,6 +99,12 @@ def bid_top_at(bids: Sequence[Bid], price: float) -> Optional[float]:
     return max(tops) if tops else None
 
 
+def most_a_funded_bid_pays(bids: Sequence[Bid]) -> float:
+    """The highest `maximum_price` among the bids with coin behind them (infinite where one names none; nothing where
+    none is funded)."""
+    return max((bid.maximum_price for bid in bids if bid.budget > 0.0), default=0.0)
+
+
 def untraded_quote(bids: Sequence[Bid], curves, posted: Sequence[Offer]) -> Optional[Quote]:
     """What a market that traded nothing this year quotes. Where a seller holds a unit it is the least any of them asks
     (each curve's `asking_price` for the units it holds, the posted offers as posted): that is what a buyer can still
@@ -142,7 +148,7 @@ def at_one_price(context, good: str, area: str, last_price, bids: list, offers: 
     buyers = goods_market.Buyers(bids, last_price)
     curves, posted = stock_supply.curves_and_posted(context.setup, context.record, context.view, good, offers, context.stock_floor)
     found = clearing_price(buyers, curves, posted)
-    price = context.price_move(found, price_moved_from(last_price, curves, buyers))
+    price = context.price_move(found, price_moved_from(last_price, curves, buyers), worth=most_a_funded_bid_pays(buyers.bids))
     if price is None or not price > 0.0:
         return offers, goods_market.clear_at_one_price(bids, offers, good, area, context.setup.currency_id, last_price, buyers)
     top = bid_top_at(buyers.bids, price) if price == found else None      # a price the year's move holds is no step in the wants

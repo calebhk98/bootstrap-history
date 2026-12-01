@@ -835,16 +835,13 @@ on the trial tree for anything about food.
    unskilled wage falls by two thirds; not traced. Rome on the trial tree is short of nearly half its food from the
    first year (on the committed data its plots grow millet and it is a few hundredths short): not traced; an opening
    of Rome takes over twenty minutes, so trace on the Norse lands or England where the same question can be asked.
-4. The opening against year one on the trial tree, plough teams first. Measured (`probes/team_balance_probe.py`,
-   `recipe_makers_probe.py <trial tree> england_1300 clearing 3 draught_mule_kg`, `goods_by_year.py`): the plots want
-   somewhat more team held than the opening seeds; the herds open with no straw or salt in hand and in the first year
-   make a fraction of what the hands they hired could (the mule studs about a sixth; by the second year they run near
-   capacity); the first year's sales are met from stock. From then teams are short, the price climbs for a dozen
-   years to several times its opening level, the herds over-build, and by year thirty the price is under its opening
-   level and they shrink. That one slow swing is behind the hungry years of the trial's second and third decades and
-   behind much of what the ensemble's members miss on. Not yet known: whether straw or salt binds in year one, and
-   whether it binds by place (plots' straw is offered where the plots are, and nobody carries a good priced at next
-   to nothing). The mills are the other mismatch: they open with years of flour in store and run at a third.
+4. The plough-team swing on the trial tree, half mended. Its first cause is found and fixed (Update 54, "hired
+   hands with nothing to work on": `room_for_hours`); herds now work in year one and the swing is about half as high.
+   What is left (`probes/team_balance_probe.py`, `goods_by_year.py`): the plots want somewhat more team held than the
+   opening seeds, the price still climbs for a dozen years and then falls under its opening level as herds over-build.
+   Look next at how fast herds may grow against how long the price signal lasts, and at the mills (years of flour in
+   store at the opening, running at a third). One member of the trial's ensemble has cooked meals at many times their
+   price for a single year: trace it with `probes/one_price_trace.py`.
 5. Millet's gate itself: `validate` asks England, the Norse lands and the Mexica for `millet_kg` in
    `unsupplied_basket_goods`; the flour recipes on millet want the same gate. It cannot be committed while the game
    runs `search`, which has none of the opening rules that let England on wheat open (Update 53), so it goes in with

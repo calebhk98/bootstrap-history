@@ -3143,6 +3143,25 @@ run's third decade leaves a quarter of the food need unmet and the years around 
 shape Update 52 found on millet: it closes in for decades and then idles on the steel market, with the food side
 quiet apart from a rare bad year.
 
+**Hired hands with nothing to work on (found in the plough-team swing, mended).** In the trial's first year twelve of
+the thirteen mule studs planned and staffed a full year and made nothing; straw, salt and land were all to be had
+(`probes/recipe_plans_probe.py`, `good_markets_probe.py`, `land_grants_probe.py`, `one_price_trace.py`). The runs a
+producer may staff are held to its coin at last year's wage (`labour_demand.most_runs_wanted`), but the hours are
+then hired at this year's; where the wage had risen the wages took the coin, the input orders were left with none, and
+the year's hired hands made nothing for want of inputs that cost a sliver of the wages. `room_for_hours`
+(`labour_demand.room_for_hours_within_the_coin`): what a slice of workplaces bids for its hours is no more than the
+coin leaves a run once the inputs of every run staffed through that slice are paid for. With it the studs make their
+year (`probes/recipe_makers_probe.py`) and the first year's team sales double. Over eight runs: on the committed
+data more members pass than with the steel correction alone and every median gap is smaller, the smallest readings of
+output and prices so far; on the trial no member passes, output and hours are steadier, prices less steady, and the
+team price still swings, at about half the height. The rule is kept on its direct effect and the committed-data
+reading. One member of the trial's ensemble shows a market with one year's price many times its neighbours' (cooked
+meals); not traced.
+
+The price step's reading of "next to nothing" is now made against what the buyers' bids are worth where that is under
+the clearing price (`goods_clear_one_price.most_a_funded_bid_pays`): with almost nothing on offer a clearing price can
+stand a million times over an ordinary price, which must not then be read as next to nothing.
+
 **Millet's gate is not committed.** `simulator.py validate` on the trial tree asks England, the Norse lands and the
 Mexica to declare `millet_kg` in `unsupplied_basket_goods`. That is a small edit, but the game runs the `search` set,
 which has none of the rules that let an England on wheat open; gating millet now would open the game's England
