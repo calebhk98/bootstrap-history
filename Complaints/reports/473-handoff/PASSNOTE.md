@@ -822,10 +822,14 @@ on the trial tree for anything about food.
    (`probes/cohort_orders_probe.py`, `good_markets_probe.py lard_kg`) is known and small in that reading; the rule
    that would move it (`tried/households_plan_at_a_scarcity_multiple.patch`, re-applied on the local branch
    `scarcity-multiple-on-clearing`) was read on the trial over eight runs and is far worse: do not merge it.
-2. The Norse lands need grains of their own before millet can be gated: on wheat alone they are three quarters short
-   from the first year (`probes/civ_first_years.py`). Broadberry's Table 2 (opened; `research-grain-millet-and-gardens.md`)
-   has English rye, barley and oats net of seed; no source was found for Scandinavian yields or for hours.
-3. Rome and Han on the trial tree (`probes/civ_first_years.py`), not yet run.
+2. The Norse lands before millet can be gated: on wheat they are three quarters short from the first year
+   (`probes/civ_first_years.py`), and by tile (`probes/tile_food_probe.py <trial tree> norse_900ad clearing 0`) most
+   tiles have next to no fertility for a crop and the people of the one fertile tile work no plot. They need food
+   from fish and herds sized by the opening (and a plot option that is not a crop), perhaps a hardy grain as well;
+   Broadberry's Table 2 (opened; `research-grain-millet-and-gardens.md`) has English rye, barley and oats net of
+   seed, and no source was found for Scandinavian yields or for hours.
+3. Han on the clearing set: it opens (slowly) and stays about a tenth short of food through a dozen years while its
+   unskilled wage falls by two thirds; not traced. Rome on the trial tree was not read (its opening is slow too).
 4. The opening against year one on the trial tree: mills open with years of flour in store and run at a third; herds
    are short of what the plots' teams wear in the first two decades (the team price climbs several-fold, then falls
    below its opening level). `spin-up-trace --stages` prints what the years move the opening away from.
