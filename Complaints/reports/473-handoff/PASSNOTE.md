@@ -719,8 +719,15 @@ go on.
    required node and outyields wheat several times an hour); with millet gated on the seed drill no grain is grown
    at all and a third of the food need goes unmet from the first year. Find why the wheat entries are not taken up
    in England: it holds both (`port_setup.allowed_entries`; it is granted `cap_power_muscle`) and their capacity
-   stays at nothing with millet and without, so read the opening's crop choice (`port_crop_choice.py`), the
-   entries' climate classes and what the first years do with a grain no one opened growing. Then give England a
+   stays at nothing with millet and without. What the trial's first year shows (the saved-rows replay, food goods
+   made and bought): without millet the opening builds no wheat, flour, bread or cooked meals at all and feeds
+   England on vegetables and fish, because a kilogram of vegetables at a tenth of wheat's food value is priced at
+   under a tenth of wheat's price, so it is the cheapest food a unit, and the crop that pays best on a tile takes
+   the tile (`port_crop_choice.py`: "the tile's crop is the one that pays best there"). Wheat itself comes out at
+   two to three hours of the unskilled wage a kilogram, which is near what the sources' budgets imply, so the
+   grain is not what is wrong: check the vegetable entry's yield and hours against a source, and make the opening
+   share a tile's land between the crops that pay, as the merchant's routes now are, in place of one winner. The
+   wheat entries have no climate envelope and count as suited everywhere. Then give England a
    grain it grew with sourced yields and hours (the wheat entry's basis is Columella's Italy; barley, oats and rye
    are not in the data), and only then set millet's `requires_node` (the Mexica and Norse baskets buy millet too:
    `simulator.py validate` lists them). Expect the whole economy to change: food becomes most of what a household

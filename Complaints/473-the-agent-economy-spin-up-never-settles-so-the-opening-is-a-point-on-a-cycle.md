@@ -2919,7 +2919,10 @@ wage (the saved-rows replay; `all_prices` over `wage`) gives hours of work a uni
   the Norse baskets buy millet. So millet is standing in for grains the data do not have (barley, oats, rye). England
   holds both wheat entries (it is granted the node the ploughed one needs) and runs neither: with millet they are
   undercut, and in the trial without millet the opening still built no wheat capacity and the years did not grow
-  any. Why not is not yet traced. England's own grain has to work before millet can be confined to those who grew
+  any. The trial's first year shows why: the opening feeds England on vegetables and fish and builds no wheat,
+  flour or bread, since vegetables come out a little cheaper a unit of food than flour and the crop that pays best
+  takes the whole tile. Wheat at two to three hours of the unskilled wage a kilogram is near what the sources imply;
+  the vegetable entry and the one-winner crop choice are what to look at next. England's own grain has to work before millet can be confined to those who grew
   it.
 - Noric steel costs about a quarter of what bar iron costs a kilogram, and counts double toward the implements
   need, so nearly all implements spending goes to it. Its recipe is a bloomery's, with ore at a few miner-hours a
