@@ -681,7 +681,7 @@ watched prices.
    realism table.
 6. The Norse lands and Han on `clearing`, then the game's set.
 
-## 6o. Where it stands after Update 52 (read this first)
+## 6o. Where it stands after Update 52 (history; section 6p replaces its order)
 
 **What round seven did.** It stopped judging one rule at a time on a count of passing runs. It built a table that
 says whether each yearly series still shrinks, changed eight rules as a set, hunted knife-edges with two replays a
@@ -758,6 +758,46 @@ go on.
    remembered price moved by a trade of half a kilogram) and loan requests that exist or not.
 5. Then section 6n's remaining items: the stone-wall market, the opening's price table and purse, the Norse lands
    and Han on `clearing`, and making `clearing` the game's set.
+
+## 6p. Where it stands after Update 53 (read this first)
+
+**The work is the trial.** England with millet confined to the seed drill has to open, feed itself and run. The gate
+is one line and is not committed: in `data/production/95_staple_grains.json` the `millet_kg` entry's own
+`"requires_node": null` becomes `"fud_seed_drill"` (a key added higher in the entry is overridden by that one). Do it
+in a pinned checkout, with a fresh `ROME_CACHE_DIR` whenever data change (a stale cached opening once hid a trial), and
+read each trial with:
+- `probes/opening_grain_probe.py <tree> <civ> <rule set>`: final demand for food, the ranking and runs of the grain
+  chain, capacity by recipe after placement, after the fit to supply and after the fit to land, land asked and granted,
+  what the first year's plots grew;
+- `probes/household_year_probe.py <tree> <civ> <rule set> [years]`: by income class the plot land, plot hours, hours
+  sold, food eaten against need, bought and grown;
+- `probes/saved_rows_replay.py` then `probes/read_saved_rows.py <pickle> <repo> [step]`: the years, households' buying
+  by need, steel and fuel a head, hours of the wage a unit; and a few lines of Python on the pickle for any one good
+  (runs and capacity by recipe, prices, who bought it).
+
+**Mended and committed** (Update 53): a good shared between its recipes by cost at the opening
+(`recipe_shares_of_a_good`); a plot keeps its plough team (`plot_keeps_its_plant`).
+
+**The three faults to look for in every link**: one option takes everything; an input stops a recipe whole; a price
+of nothing or a bid with no ceiling. The next links, in order:
+1. What a plot pays for its tools and plant (`tool_wear.tool_bids`): a floor quantity at last year's price and a
+   margin, funded before food. Give the bid a top: what the means save, the hours by hand less the hours with them
+   (`plot_means.hours_for_runs` with and without) at the wage, over the years they last. Past it the household works
+   by hand, which `plot_means` already allows.
+2. Herds' fodder. Straw and bran are inputs that stop a herd (`data/production/95_herds.json`, rations from
+   `data/world/living_stock.json`, held equal by `sim/tests/test_byproduct_loops.py`; the bran rations have no
+   source). Only farms sell straw, and a plot's own straw is not counted. Either the fodder a household grows feeds
+   the animals it keeps, or a ration that is short costs yield and does not stop the herd; the second needs an input
+   a run can go without, which the recipes do not have yet (tool wear is the only one: `Recipe.hard_inputs`).
+3. The opening's price of a by-product whose supply binds its users (bran opens at nothing while the herds are sized
+   on it): its price there is what makes its makers indifferent between the recipe that yields it and the one that
+   does not. This is part of the opening's price table, the old pending item.
+4. In the yearly rules the cheaper maker of a good drives out the dearer one that also makes a by-product others need.
+   The opening now shares; the years do not. Read entry and exit (`entry.py`, `entry_margin.py`, the capacity rule)
+   for the same fault.
+5. Then: the trial for seventy years; Rome, the Norse lands, the Mexica and Han opened and fed; millet's gate
+   committed with the `unsupplied_basket_goods` entries `simulator.py validate` asks for; the millet entry's own
+   yield and hours for Han (the research note); and only then the needs (section 6o's item 1) and the rest of 6o.
 
 ## 7. What to do first
 

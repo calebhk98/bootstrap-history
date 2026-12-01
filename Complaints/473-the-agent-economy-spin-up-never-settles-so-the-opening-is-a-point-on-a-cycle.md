@@ -1,6 +1,6 @@
 # The agent economy's spin-up never settles, so the opening is a point on a cycle
 
-**Status:** partly - the fault is in the yearly rules and shows on the hand-built three-tile economy (Update 39). A second rule set, `clearing`, is swapped in beside the standing `search` set (`sim/economy/rule_sets.py`). On the two hand-built economies it rests, a copy a rounding error apart stays close, a start five per cent off rests in the same place and shocks move it to a new rest (`sim/tests/test_economy_rest_smoke.py`, `sim/tests/test_economy_rest_plant_smoke.py`, all passing). On England nobody goes hungry, a run of a century and a half no longer slumps (Update 49), and about half of the eight members pass the whole settle check, the watched prices' median gap sitting at the tolerance (Updates 50 and 51); England therefore still fails `spin_up_settled` on `clearing` in some members and games still open on `search`. Round seven (Update 52) measures the shrinking directly (`spin-up-trace --convergence`, `--twin`), makes eight rules of the merchant, the household mix, the store of wealth and the bid for ground gradual as a set, and closes two float knife-edges; the eight-run reading stays in the same band, every miss is steel, and two replays a rounding error apart still part within a decade. What is left: steel a head, far above any sourced figure and bought because implements have a fifth of spending above subsistence and no upper level (a ceiling alone does not mend it, Update 51; the sourced budgets are in `Complaints/reports/research-household-spending-above-subsistence.md`), with the opening rebuilt for the demand that replaces it; supply chains that answer their price years late (the cloth chain's stock cycle, charcoal and the bloomeries); an input that runs out stopping every recipe that names it; the stone-wall market; the opening's price table and purse; the other civilisations. On `search` the readings of Update 38 stand. Next, per the passnote's section 6o.
+**Status:** partly - the fault is in the yearly rules and shows on the hand-built three-tile economy (Update 39). A second rule set, `clearing`, is swapped in beside the standing `search` set (`sim/economy/rule_sets.py`). On the two hand-built economies it rests, a copy a rounding error apart stays close, a start five per cent off rests in the same place and shocks move it to a new rest (`sim/tests/test_economy_rest_smoke.py`, `sim/tests/test_economy_rest_plant_smoke.py`, all passing). On England nobody goes hungry, a run of a century and a half no longer slumps (Update 49), and about half of the eight members pass the whole settle check, the watched prices' median gap sitting at the tolerance (Updates 50 and 51); England therefore still fails `spin_up_settled` on `clearing` in some members and games still open on `search`. Round seven (Update 52) measures the shrinking directly (`spin-up-trace --convergence`, `--twin`), makes eight rules of the merchant, the household mix, the store of wealth and the bid for ground gradual as a set, and closes two float knife-edges; the eight-run reading stays in the same band, every miss is steel, and two replays a rounding error apart still part within a decade. What is left: steel a head, far above any sourced figure and bought because implements have a fifth of spending above subsistence and no upper level (a ceiling alone does not mend it, Update 51; the sourced budgets are in `Complaints/reports/research-household-spending-above-subsistence.md`), with the opening rebuilt for the demand that replaces it; supply chains that answer their price years late (the cloth chain's stock cycle, charcoal and the bloomeries); an input that runs out stopping every recipe that names it; the stone-wall market; the opening's price table and purse; the other civilisations. Round eight (Update 53) follows the grain: the opening shares a good between its recipes and a plot keeps its plough team, which lets England open fed on wheat in a trial with millet gated; the trial still fails within two decades on bran, straw and an uncapped purchase of plough teams. On `search` the readings of Update 38 stand. Next, per the passnote's section 6p.
 
 Research on reference models for making the opening a steady state (issue #61): `Complaints/reports/research-reference-economy-models.md`.
 
@@ -2935,3 +2935,64 @@ wealth and the bid for ground are gradual; two float knife-edges are closed; the
 quotes. England still does not rest: it runs a long growth from an undersized opening into a demand for steel and
 fuel that the sources do not support, with supply chains that answer late. The next piece of work is the demand
 itself, with the opening rebuilt for it: the passnote's section 6o gives the order.
+
+## Update 53: England on its own grain: three links mended, three found, and what they have in common (branch economy-rests-with-clearing-rules)
+
+**The aim of the round.** Update 52 ended at the grain: England eats a millet entered from Han sources that out-produces
+its wheat several times an hour, and with millet confined to those who hold the seed drill (the entry's own
+`requires_node`, a trial in a pinned checkout, not committed) England grew no grain. This round follows that failure
+link by link. Each trial is the committed rules plus the gate, replayed with the handoff's `probes/saved_rows_replay.py`
+and read with `probes/read_saved_rows.py`, `probes/opening_grain_probe.py` and `probes/household_year_probe.py`.
+
+**Link one: the cheapest recipe took the whole good (mended).** The opening gave each good to the one recipe that makes
+it cheapest (`opening_runs._pass`). All flour went to the wholemeal recipe, which makes no bran; cattle and pigs are
+given bran as an input, so no herd was opened (this is the "lard has no capacity" of earlier updates); with no herds
+there were no draught animals, so the ploughed wheat recipe was cut to nothing by the fit to supply; and the hoed recipe
+was never chosen because the plough recipe had won the ranking. Land was never short: every claim on every tile was
+granted. Now (`recipe_shares_of_a_good`, `opening_recipe_shares.shared_by_cost`) a good is shared between its recipes
+by how often a workplace of each is the cheapest, with the producers' own spread of costs and no new figure. The
+opening then builds both wheat recipes, both flours, bread, meals and the herds.
+
+**Link two: a plot ploughed without a team (mended).** A household's plot grows the one crop with the fewest stated
+hours a unit, which for wheat is the ploughed recipe; a household held no team, since it bought only its tools; so its
+wheat was worked by hand at the farmer's by-hand factor, about half as many hours again as the hoed recipe it had passed
+over. England's households put about half of all their hours into plots that fed them two fifths of their need. Now
+(`plot_keeps_its_plant`, `tool_wear.plant_stock_wanted`) a plot keeps the plant its runs tie up as it keeps its tools:
+stocked at the opening, worn by the year, bought back. With it the plots grow nearly the whole food need at the recipe's
+hours and no one is hungry in the first years.
+
+**The research** (`Complaints/reports/research-grain-millet-and-gardens.md`, one citation opened by this session): the
+wheat entries agree with English yields and labour about 1300; the millet entry's yield is two to three times three
+textual Han figures and its hours have no source; nothing sourced was found for a medieval garden. So wheat is right
+and millet is the outlier, for Han as well.
+
+**Link three: bran (found, not mended).** With both rules the trial still fails within a decade. Bran opens at a price
+of nothing (a by-product with no reference price), so the bolted flour that makes it earns nothing for it and loses to
+wholemeal year by year; the herds are given bran as an input and stop when it stops; the teams wear out and cannot be
+replaced; the plots go back to hand work and hunger returns. A price that starts at nothing cannot rise in time, since
+a year's move is a share of last year's price. The herds' bran rations are an assumed figure with no source
+(`data/world/living_stock.json`).
+
+**Link four: straw, and a purchase with no ceiling (found, not mended).** A trial with the bran ration taken out fails
+by another road. Herds are given straw as an input and only farms sell straw; as plots feed the households the farms'
+grain is no longer bought, the farms shrink, the straw goes with them and so do the herds. Draught animals grow scarce
+and their price rises by the year's whole move every year. A household bids for its plot's tools and plant before
+anything else, at last year's price and a margin, for the whole quantity, so the dearer the team the more of its coin
+goes there; within two decades its whole budget does, and it starves beside the team.
+
+**What the links have in common.** Each is one of three faults, and each fault is a jump of the kind Update 52 was
+about, sitting in the production side where the convergence table could not see it while millet hid it:
+- one option takes everything (the cheapest recipe, the cheapest crop, in the yearly rules the cheaper maker of a good
+  driving the dearer one out with its by-product);
+- an input stops a recipe whole when it is short (bran, straw, a team), with no word of what the user does without;
+- a price that is nothing, or a bid with no ceiling, cannot say how much a thing is wanted (bran at nothing; a team at
+  any price).
+
+**Where England on wheat stands.** It opens fed and stays fed for a few years; it does not yet run. With millet
+available the two rules change nothing that the replays show (the herds now open, and dwindle as before). Millet is
+not gated in the committed data.
+
+**Next, in this order** (the passnote's section 6p has the detail): a ceiling on what a plot pays for its means (what
+they save in hours at the wage); the straw a plot grows counted for the animals its household keeps, or herds' fodder
+no longer an input that stops them; the opening's price for a by-product that binds its users; then the trial again,
+the other civilisations, and millet's gate with the `unsupplied_basket_goods` entries `validate` asks for.
