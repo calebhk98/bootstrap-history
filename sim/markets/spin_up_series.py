@@ -108,12 +108,16 @@ def ranked(series, stretch_years, shown):
     return found[:shown]
 
 
+def twin_gaps_by_quantity(rows, other_rows):
+    """{quantity: its relative difference between two replays in each year} over `TWIN_QUANTITIES`; a year in which one
+    of them lacks the quantity counts no difference."""
+    return {name: [change_gap(other[name], row[name]) if row.get(name) is not None and other.get(name) is not None else 0.0
+                   for row, other in zip(rows, other_rows)]
+            for name in TWIN_QUANTITIES}
+
+
 def twin_gaps(rows, other_rows):
     """The largest relative difference between two replays in each year, over `TWIN_QUANTITIES` (a quantity one of them
     lacks that year is skipped)."""
-    gaps = []
-    for row, other in zip(rows, other_rows):
-        differences = [change_gap(other[name], row[name]) for name in TWIN_QUANTITIES
-                       if row.get(name) is not None and other.get(name) is not None]
-        gaps.append(max(differences, default=0.0))
-    return gaps
+    by_quantity = twin_gaps_by_quantity(rows, other_rows)
+    return [max(by_quantity[name][year] for name in TWIN_QUANTITIES) for year in range(min(len(rows), len(other_rows)))]

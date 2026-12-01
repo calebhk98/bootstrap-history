@@ -47,8 +47,10 @@ def format_series(convergence, stretch_years):
     return "\n".join(lines)
 
 
-def format_twin(label, decay, stretch_years):
-    """One twin replay: the largest relative difference from the first replay in each stretch."""
-    return "a twin whose households open with %s: its largest difference from the first replay in each stretch of %d years: %s%s" % (
-        label, stretch_years, " ".join("%.2e" % value for value in decay["largest"]),
-        "   (shrinking)" if decay["shrinking"] else "   (not shrinking)")
+def format_twin(label, twin, stretch_years):
+    """One twin replay: each quantity's largest relative difference from the first replay in each stretch."""
+    lines = ["a twin whose households open with %s: each quantity's largest difference from the first replay in each stretch of %d years "
+             "(two replays that rest in the same place close on each other):" % (label, stretch_years)]
+    for name, decay in twin.items():
+        lines.append("  %-16s %s" % (name, " ".join("%8.1e" % value for value in decay["largest"])))
+    return "\n".join(lines)

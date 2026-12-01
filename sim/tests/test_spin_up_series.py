@@ -6,7 +6,7 @@ QUICK_TOPIC = True
 import unittest
 
 from sim.markets.spin_up_series import (coin_changes, flow_changes, hours_changes, mix_changes, price_changes, ranked, settle_changes,
-                                        traded_value, twin_gaps)
+                                        traded_value, twin_gaps, twin_gaps_by_quantity)
 
 
 def row(year, steel_merchant, steel_price=2.0, grain_price=1.0):
@@ -116,6 +116,11 @@ class TwinGaps(unittest.TestCase):
         gaps = twin_gaps(one, other)
         self.assertAlmostEqual(gaps[0], 0.05)
         self.assertAlmostEqual(gaps[1], 0.01)
+        by_quantity = twin_gaps_by_quantity(one, other)
+        self.assertAlmostEqual(by_quantity["price_level"][0], 0.05)
+        self.assertEqual(by_quantity["price_level"][1], 0.0)
+        self.assertAlmostEqual(by_quantity["real_output"][1], 0.01)
+        self.assertEqual(by_quantity["wage"], [0.0, 0.0])
 
 
 if __name__ == "__main__":

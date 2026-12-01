@@ -50,11 +50,11 @@ def spin_up_convergence(rows, stretch_years, shown):
 
 
 def spin_up_twin(rows, other_rows, stretch_years):
-	"""How far a second replay stands from the first: spin_up_decay.decay_of_changes of the largest relative difference
-	between them each year (spin_up_series.twin_gaps)."""
+	"""How far a second replay stands from the first: {quantity: spin_up_decay.decay_of_changes of its relative difference
+	between them each year} (spin_up_series.twin_gaps_by_quantity)."""
 	from .spin_up_decay import decay_of_changes
-	from .spin_up_series import twin_gaps
-	return decay_of_changes(twin_gaps(rows, other_rows), stretch_years)
+	from .spin_up_series import twin_gaps_by_quantity
+	return {name: decay_of_changes(gaps, stretch_years) for name, gaps in twin_gaps_by_quantity(rows, other_rows).items()}
 
 
 def spin_up_member_figures(rows):
