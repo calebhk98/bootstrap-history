@@ -3039,7 +3039,8 @@ fed when it is to be had. A page thought to give a medieval ration for plough be
 in its later decades, all of it in the cold, poor-soil tiles. The market's wage floor there
 (`labour_ask_floor.wage_floor_per_worker_year`) was the greater of what the hours add on the plot and what the
 household's needs cost beyond the plot. Once food was wheat the second was about twice the national wage in those
-tiles: employers hired fewer hours each year, the unhired went into retraining (so the tile's offered hours shrank),
+tiles: employers hired fewer hours each year, the tile's offered hours shrank (by a reading of the labour core, the
+unhired switch trade and are not counted while they train; not measured),
 households lost the wages that bought tools, teams and food, and dug by hand for a third of their need.
 `wage_floor_of_a_worker` (`labour_ask_floor.worth_on_the_plot_per_worker_year`): a worker with a plot asks what his
 hours add there, whatever his needs cost; a household no better fed for refusing a wage does not refuse it. Where the
@@ -3090,7 +3091,9 @@ their own (barley, oats, rye) before millet can be gated. Rome and Han were not 
   store and run at a third).
 - A dead labour market's remembered wage follows its floor without bound; the classical floor still stands for the
   landless.
-- Households grind their own grain by hand for about as many hours as all hired work.
+- The work households do for themselves (`household_work_year`, hand grinding among it) takes nearly as many hours
+  as all hired work in the trial; how much of it is grinding was not measured (`probes/tile_series_probe.py`, the
+  hours at home).
 
 **Millet's gate is not committed.** `simulator.py validate` on the trial tree asks England, the Norse lands and the
 Mexica to declare `millet_kg` in `unsupplied_basket_goods`. That is a small edit, but the game runs the `search` set,

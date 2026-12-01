@@ -837,8 +837,8 @@ on the trial tree for anything about food.
    the remaining knife-edges, the shrinking as a test).
 
 **Known and left.** A dead labour market's remembered wage follows its floor without bound. The classical wage floor
-still stands for a household with no plot. Households grind their own grain by hand for about as many hours as all
-hired work. A market's remembered price weighs a trade against what buyers wanted, so a lasting shortage does not
+still stands for a household with no plot. The work households do for themselves (hand grinding among it) takes nearly as many
+hours as all hired work; how much is grinding was not measured. A market's remembered price weighs a trade against what buyers wanted, so a lasting shortage does not
 price itself out (taking the weighing away is in `tried/`, and why it failed in Update 54).
 
 ## 7. What to do first
