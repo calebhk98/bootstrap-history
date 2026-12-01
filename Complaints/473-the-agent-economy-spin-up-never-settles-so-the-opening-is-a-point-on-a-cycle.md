@@ -1,6 +1,6 @@
 # The agent economy's spin-up never settles, so the opening is a point on a cycle
 
-**Status:** partly - the fault is in the yearly rules and shows on the hand-built three-tile economy (Update 39). A second rule set, `clearing`, is swapped in beside the standing `search` set (`sim/economy/rule_sets.py`). On the two hand-built economies it rests, a copy a rounding error apart stays close, a start five per cent off rests in the same place and shocks move it to a new rest (`sim/tests/test_economy_rest_smoke.py`, `sim/tests/test_economy_rest_plant_smoke.py`, all passing). On England nobody goes hungry, a run of a century and a half no longer slumps (Update 49), and about half of the eight members pass the whole settle check, the watched prices' median gap sitting at the tolerance (Updates 50 and 51); England therefore still fails `spin_up_settled` on `clearing` in some members and games still open on `search`. Round seven (Update 52) measures the shrinking directly (`spin-up-trace --convergence`, `--twin`), makes eight rules of the merchant, the household mix, the store of wealth and the bid for ground gradual as a set, and closes two float knife-edges; the eight-run reading stays in the same band, every miss is steel, and two replays a rounding error apart still part within a decade. What is left: steel a head, far above any sourced figure and bought because implements have a fifth of spending above subsistence and no upper level (a ceiling alone does not mend it, Update 51; the sourced budgets are in `Complaints/reports/research-household-spending-above-subsistence.md`), with the opening rebuilt for the demand that replaces it; supply chains that answer their price years late (the cloth chain's stock cycle, charcoal and the bloomeries); an input that runs out stopping every recipe that names it; the stone-wall market; the opening's price table and purse; the other civilisations. Round eight (Update 53) follows the grain: the opening shares a good between its recipes and a plot keeps its plough team, which lets England open fed on wheat in a trial with millet gated; the trial still fails within two decades on bran, straw and an uncapped purchase of plough teams. On `search` the readings of Update 38 stand. Next, per the passnote's section 6p.
+**Status:** partly - the fault is in the yearly rules and shows on the hand-built three-tile economy (Update 39). A second rule set, `clearing`, is swapped in beside the standing `search` set (`sim/economy/rule_sets.py`). On the two hand-built economies it rests, a copy a rounding error apart stays close, a start five per cent off rests in the same place and shocks move it to a new rest (`sim/tests/test_economy_rest_smoke.py`, `sim/tests/test_economy_rest_plant_smoke.py`, all passing). On England nobody goes hungry, a run of a century and a half no longer slumps (Update 49), and about half of the eight members pass the whole settle check, the watched prices' median gap sitting at the tolerance (Updates 50 and 51); England therefore still fails `spin_up_settled` on `clearing` in some members and games still open on `search`. Round seven (Update 52) measures the shrinking directly (`spin-up-trace --convergence`, `--twin`), makes eight rules of the merchant, the household mix, the store of wealth and the bid for ground gradual as a set, and closes two float knife-edges; the eight-run reading stays in the same band, every miss is steel, and two replays a rounding error apart still part within a decade. What is left: steel a head, far above any sourced figure and bought because implements have a fifth of spending above subsistence and no upper level (a ceiling alone does not mend it, Update 51; the sourced budgets are in `Complaints/reports/research-household-spending-above-subsistence.md`), with the opening rebuilt for the demand that replaces it; supply chains that answer their price years late (the cloth chain's stock cycle, charcoal and the bloomeries); an input that runs out stopping every recipe that names it; the stone-wall market; the opening's price table and purse; the other civilisations. Round eight (Update 53) follows the grain: the opening shares a good between its recipes and a plot keeps its plough team, which lets England open fed on wheat in a trial with millet gated; Update 54 mends those links and the trap of the poor tiles (six rules, and the draught herds' unsourced bran ration taken out): the trial is fed for seventy years in one replay, and on the committed data more of eight runs pass than before; millet is still not gated in the committed data, and the Norse lands need grains of their own first. On `search` the readings of Update 38 stand. Next, per the passnote's section 6q.
 
 Research on reference models for making the opening a steady state (issue #61): `Complaints/reports/research-reference-economy-models.md`.
 
@@ -2996,3 +2996,104 @@ not gated in the committed data.
 they save in hours at the wage); the straw a plot grows counted for the animals its household keeps, or herds' fodder
 no longer an input that stops them; the opening's price for a by-product that binds its users; then the trial again,
 the other civilisations, and millet's gate with the `unsupplied_basket_goods` entries `validate` asks for.
+
+## Update 54: England on wheat is fed for seventy years: six rules, one unsourced ration, two things shelved (branch economy-rests-with-clearing-rules)
+
+Update 53 left England on wheat fed for a few years and failing within a decade. This round followed the failure
+link by link, as before in a pinned checkout where millet's own `requires_node` is `fud_seed_drill` (the trial tree;
+the committed data still leave millet open, see the end). Every rule is a `RuleSet` field whose `search` entry is the
+old behaviour.
+
+**Why a by-product's price could not move.** Bran and straw open at the smallest price the solver tells from zero
+(`prices/joint_allocation.py` gives a recorded waste no share of the cost). Three things then held them there,
+each a multiple of last year's price: the most a producer bids for an input (last year's price raised with the run's
+other inputs), the coin behind the bid (the producer's coin split by last year's values), and the year's price step
+(a share of last year's price). Three fields:
+- `input_top_reckoned_alone` (`input_worth.alone`, the plan kernel's `plan_bids.place_bids`): the top of an input's bid
+  is what the run would pay for that input alone, its price and the run's whole room over the units a run uses.
+- `input_coin_split` (`input_orders_after_hiring.spare_by_worth`): each order has its cost, and the coin left over goes
+  by what each order is still worth above its price.
+- `years_price_move` (`price_step.from_next_to_nothing`): a price under a tiny share of its clearing price is treated
+  as no price and enters at the limit's share of the clearing price; every other price moves by a year's limit as
+  before. Two wider forms were tried first (a quarter of the way to the clearing price every year; the rise measured
+  from a quarter of the clearing price) and narrowed: they also sped the rise of goods that have a price, which moves
+  coin and no goods.
+
+**The straw of the plots.** A plot run booked only the crop; whatever else the recipe makes was lost, so the herds saw
+only the straw of hired farms while most grain was grown on plots. `plot_keeps_what_it_makes_beside` (`plot_spare.py`):
+the household books what its crop's recipe makes besides it, offers all of it with nothing held back, and what nobody
+bought by the year's end is left on the holding (no pile is carried). The opening's supply fit counts that straw
+(`opening_runs.held_sales(outside=...)`, `plot_spare.made_by_plots`), so herds are not opened smaller than the fodder
+there is.
+
+**Bran, a ration with no source.** The herds that rear draught animals (cattle, horses, mules) had a bran supplement
+as an input a run cannot go without. Only market mills make bran, and households grind their own grain, so the
+rearing of plough teams stopped whenever millers were few, and the plots went back to hand work. The rows' own notes
+call the figure assumed, with no source, bracketed from none, and say of the horse herd that it is not in work so the
+low end applies. It is now none for those three rows (`data/world/living_stock.json`, `data/production/95_herds.json`);
+pigs and goats keep theirs. The retirement named in the rows is an input a recipe names by need, so a supplement is
+fed when it is to be had. A page thought to give a medieval ration for plough beasts was opened and did not hold it
+(the Walter of Henley translation cited in `research-grain-millet-and-gardens.md`), so nothing here rests on it.
+
+**The trap of the poor tiles.** With teams and straw mended the trial ran, with about a tenth of the food need unmet
+in its later decades, all of it in the cold, poor-soil tiles. The market's wage floor there
+(`labour_ask_floor.wage_floor_per_worker_year`) was the greater of what the hours add on the plot and what the
+household's needs cost beyond the plot. Once food was wheat the second was about twice the national wage in those
+tiles: employers hired fewer hours each year, the unhired went into retraining (so the tile's offered hours shrank),
+households lost the wages that bought tools, teams and food, and dug by hand for a third of their need.
+`wage_floor_of_a_worker` (`labour_ask_floor.worth_on_the_plot_per_worker_year`): a worker with a plot asks what his
+hours add there, whatever his needs cost; a household no better fed for refusing a wage does not refuse it. Where the
+plot adds nothing the classical floor stands. With it those tiles are hired in full at about the national wage.
+`plot_plan_hours_kept` (`plot_plan.left_to_the_wage`) goes with it: the plot's plan is no floor under the hours kept
+home whatever the wage, the wage schedule alone keeps them. On its own it moved little in the replays.
+
+**Earlier in the round** (its own commit): `plot_means_top`, a top on what a plot pays for its tools and team, the wage
+of the hours they save.
+
+**Tried and shelved.** Remembering the year's traded price whole, where the memory weighs a trade against what buyers
+wanted (`tried/trade_remembered_against_usual_volume_alone.patch`). The weighing means the shorter a good, the less
+its remembered price moves, so a lasting shortage never prices itself out; but with the weighing gone every thin
+market with floor bids ran away, the price level rose many-fold within a decade and output slumped for decades.
+
+**What the trial shows.** England on wheat opens fed, goes a little short around the years in which plough teams are
+dear, and is then fed to the end of seventy years, with output rising throughout; households buy about half the
+steel a head they bought on millet and food is their largest purchase. Read it with
+`probes/saved_rows_replay.py <trial tree> england_1300 clearing 1.0 <pickle>`, `probes/read_saved_rows.py` and
+`probes/goods_by_year.py`; the hungry tiles with `probes/tile_food_probe.py`, `tile_series_probe.py` and
+`tile_hours_probe.py`; one household's orders with `probes/cohort_orders_probe.py`; a good's markets with
+`probes/good_markets_probe.py` and `one_price_trace.py`.
+
+**England as committed (millet in), eight runs.** More members pass the settle check than at the end of Update 52,
+and the median gap of every settle quantity is smaller; the worst gap is smaller for the price level, the rate,
+output and hours and larger for the value of stock and for prices; read with
+`python3 sim/simulator.py spin-up-trace --civ england_1300 --rules clearing --stages --ensemble 8 --jobs 3` and
+`probes/ensemble_medians.py`. With either of the two wider price steps the same reading was worse than before on the
+interest rate alone (its median yearly move several times larger, hardly a member passing), while output, hours and
+prices were already steadier: a price that jumps toward its clearing value moves coin between households and
+producers, and the rate follows the coin.
+
+**The other civilisations on the trial tree** (`probes/civ_first_years.py <trial tree> <civilisation> clearing <years>`; a dozen
+years each): the Mexica open on maize with a few hundredths of the food need unmet. The Norse lands, whose food was
+millet too, are about three quarters short from the first year on wheat alone, with hours idle: they need grains of
+their own (barley, oats, rye) before millet can be gated. Rome and Han were not run.
+
+**Still open, in the order they bit.**
+- A household puts most of its food floor on the cheapest food per unit at a remembered price, which in the trial is
+  lard: next to none is made (pigs keep their bran) and its price stays near cost, because the memory weighs a trade
+  against the unfilled bids. In one variant of the trial the poor tiles ate three quarters of their need while holding
+  coin for this reason. The shelved rule that has households reckon a good they cannot get at a rising multiple of its
+  price (`tried/households_plan_at_a_scarcity_multiple.patch`) was re-applied on the local branch
+  `scarcity-multiple-on-clearing` and is not merged: it was shelved on England with millet, where nobody was hungry,
+  and has to be read on the wheat trial over eight runs.
+- Teams are short in the first two decades and their price climbs several-fold before herds catch up: the opening
+  still sizes mills, herds and plots on figures the first year does not bear out (mills open with years of flour in
+  store and run at a third).
+- A dead labour market's remembered wage follows its floor without bound; the classical floor still stands for the
+  landless.
+- Households grind their own grain by hand for about as many hours as all hired work.
+
+**Millet's gate is not committed.** `simulator.py validate` on the trial tree asks England, the Norse lands and the
+Mexica to declare `millet_kg` in `unsupplied_basket_goods`. That is a small edit, but the game runs the `search` set,
+which has none of the rules that let an England on wheat open; gating millet now would open the game's England
+hungry. The gate waits for `clearing` to be the game's set (slow suite and openings rebuilt), or for the opening's
+two rules of Update 53 to be given to both sets.

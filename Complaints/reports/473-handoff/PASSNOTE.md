@@ -759,7 +759,7 @@ go on.
 5. Then section 6n's remaining items: the stone-wall market, the opening's price table and purse, the Norse lands
    and Han on `clearing`, and making `clearing` the game's set.
 
-## 6p. Where it stands after Update 53 (read this first)
+## 6p. Where it stands after Update 53 (history; section 6q replaces its order)
 
 **The work is the trial.** England with millet confined to the seed drill has to open, feed itself and run. The gate
 is one line and is not committed: in `data/production/95_staple_grains.json` the `millet_kg` entry's own
@@ -798,6 +798,48 @@ of nothing or a bid with no ceiling. The next links, in order:
 5. Then: the trial for seventy years; Rome, the Norse lands, the Mexica and Han opened and fed; millet's gate
    committed with the `unsupplied_basket_goods` entries `simulator.py validate` asks for; the millet entry's own
    yield and hours for Han (the research note); and only then the needs (section 6o's item 1) and the rest of 6o.
+
+## 6q. Where it stands after Update 54 (read this first)
+
+**The trial tree.** Millet is still open in the committed data. To run England on wheat, pin a checkout and change
+the `millet_kg` entry's own `"requires_node": null` to `"fud_seed_drill"` in `data/production/95_staple_grains.json`
+(the key at the end of the entry; one added higher is overridden), with a fresh `ROME_CACHE_DIR`. A game holds
+several gigabytes: run no more than three at once (`free -m`), or the kernel kills one and its log is simply empty.
+
+**What holds now.** On the trial tree England opens fed, is a little short while plough teams are dear, and is then
+fed to the end of seventy years. On the committed data more of eight runs pass the settle check than before and every
+median gap is smaller. Update 54 lists the six rules and the one data figure behind this, each with its field.
+
+**What a result has to be read against.** A single replay is one draw: twins a rounding error apart still part within
+a decade. One trial with a wider price step had the poor tiles a quarter short of food late on, another with the
+narrow step had nobody short. Read a rule over eight runs (`--stages --ensemble 8`, `probes/ensemble_medians.py`),
+on the trial tree for anything about food.
+
+**Order of work.**
+1. Read the eight-run ensemble of the trial tree (its output may be in the scratch directory of the session that
+   wrote this; rerun it otherwise). If members go hungry late, the cause to check first is the food floor placed on
+   lard (`probes/cohort_orders_probe.py`, `good_markets_probe.py lard_kg`); the rule for it is re-applied on the local
+   branch `scarcity-multiple-on-clearing` (one commit on top of this branch, from
+   `tried/households_plan_at_a_scarcity_multiple.patch`; its quick tier was not rerun whole after a signature fix).
+   Measure it on the trial tree over eight runs before merging, and on the committed data too.
+2. The Norse lands need grains of their own before millet can be gated: on wheat alone they are three quarters short
+   from the first year (`probes/civ_first_years.py`). Broadberry's Table 2 (opened; `research-grain-millet-and-gardens.md`)
+   has English rye, barley and oats net of seed; no source was found for Scandinavian yields or for hours.
+3. Rome and Han on the trial tree (`probes/civ_first_years.py`), not yet run.
+4. The opening against year one on the trial tree: mills open with years of flour in store and run at a third; herds
+   are short of what the plots' teams wear in the first two decades (the team price climbs several-fold, then falls
+   below its opening level). `spin-up-trace --stages` prints what the years move the opening away from.
+5. Millet's gate itself: `validate` asks England, the Norse lands and the Mexica for `millet_kg` in
+   `unsupplied_basket_goods`; the flour recipes on millet want the same gate. It cannot be committed while the game
+   runs `search`, which has none of the opening rules that let England on wheat open (Update 53), so it goes in with
+   `clearing` as the game's set (slow suite, openings rebuilt) or after those rules are given to both sets.
+6. Then section 6o's list (the steel recipe and fuel against sources, the needs, an input named by need, late supply,
+   the remaining knife-edges, the shrinking as a test).
+
+**Known and left.** A dead labour market's remembered wage follows its floor without bound. The classical wage floor
+still stands for a household with no plot. Households grind their own grain by hand for about as many hours as all
+hired work. A market's remembered price weighs a trade against what buyers wanted, so a lasting shortage does not
+price itself out (taking the weighing away is in `tried/`, and why it failed in Update 54).
 
 ## 7. What to do first
 
