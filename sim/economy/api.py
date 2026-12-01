@@ -448,6 +448,17 @@ def spin_up_mix(economy, outcome):
     return year_spin_up_mix(economy.setup, economy.record, outcome)
 
 
+def keep_year_flows(economy):
+    """From the next year on, each year's goods bought and sold and hours hired by kind of agent are kept (`year_flows`): for a trace."""
+    economy.keeps_year_flows = True
+
+
+def year_flows(economy):
+    """{"sold", "bought", "hired"} by good or trade and kind of agent for the year last stepped (year_flows.py); None unless
+    `keep_year_flows` was asked."""
+    return economy.year_flows
+
+
 def note_spin_up_result(economy, result):
     """Records how the hidden spin-up ended (`AgentEconomy.final_result`); it is saved with the opening."""
     economy.record.spin_up_result = dict(result)

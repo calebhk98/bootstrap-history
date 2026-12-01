@@ -1182,7 +1182,13 @@ def main():
     subparser.add_argument("--rules", default="", help="the rule set the economy runs on (a name in "
                            "sim/economy/rule_sets.py; default: the fixture's own, or the one a game ships with)")
     subparser.add_argument("--twin", action="store_true", help="with --fixture: step a second copy whose people differ "
-                           "by a rounding-sized share beside it and print how far apart the two are each year")
+                           "by a rounding-sized share beside it and print how far apart the two are each year; with "
+                           "--convergence: replay twice more with the households' coin a rounding error and a twentieth "
+                           "larger and print how far each stands from the first replay, stretch by stretch")
+    subparser.add_argument("--convergence", action="store_true", help="replay the spin-up as --stages does, keeping each "
+                           "year's goods and hours by kind of agent, and print whether each settle quantity's yearly "
+                           "change shrinks from one stretch of years to the next and which series are still moving")
+    subparser.add_argument("--stretch", type=int, default=10, help="with --convergence: the years in a stretch (default 10)")
     subparser.add_argument("--stages", action="store_true", help="replay the spin-up as the run takes it: the first stage "
                            "for its full years without the early stop, the workforce trim, the trimmed stage; print "
                            "each year's settle quantities, rate, wage, money and watched prices, then the settle gaps "

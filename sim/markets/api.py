@@ -29,11 +29,32 @@ def spin_up_trace(game, years):
 	return trace(game, years)
 
 
-def spin_up_stages(game, cash_factor=1.0):
+def spin_up_stages(game, cash_factor=1.0, with_flows=False):
 	"""(watched goods, generator of one row per year) of the full-length hidden spin-up of the opening `game` saved,
-	stage by stage as the run takes it; with a `cash_factor` other than one the households' cash is first scaled by it."""
+	stage by stage as the run takes it; with a `cash_factor` other than one the households' cash is first scaled by it;
+	`with_flows` adds each year's goods and hours by kind of agent to its row (spin_up_stages.replay)."""
 	from .spin_up_stages import replay_opening
-	return replay_opening(game.view("agent_opening_setup")(), cash_factor)
+	return replay_opening(game.view("agent_opening_setup")(), cash_factor, with_flows)
+
+
+def spin_up_convergence(rows, stretch_years, shown):
+	"""How the rows `spin_up_stages` gave with their flows shrink: {"settle": {settle quantity: spin_up_decay.decay_of_changes
+	of its yearly gaps}, "flips": {settle quantity: the share of its last two stretches' moves that reverse, where it has a
+	level}, "series": spin_up_series.ranked over every series of the rows}."""
+	from .spin_up_decay import decay_of_changes, reversal_share
+	from .spin_up_series import all_changes, ranked, settle_changes
+	settle = {name: decay_of_changes(changes, stretch_years) for name, changes in settle_changes(rows).items()}
+	flips = {name: reversal_share([row[name] for row in rows], last_years=2 * stretch_years)
+	         for name in settle if all(isinstance(row.get(name), (int, float)) for row in rows)}
+	return {"settle": settle, "flips": flips, "series": ranked(all_changes(rows), stretch_years, shown)}
+
+
+def spin_up_twin(rows, other_rows, stretch_years):
+	"""How far a second replay stands from the first: spin_up_decay.decay_of_changes of the largest relative difference
+	between them each year (spin_up_series.twin_gaps)."""
+	from .spin_up_decay import decay_of_changes
+	from .spin_up_series import twin_gaps
+	return decay_of_changes(twin_gaps(rows, other_rows), stretch_years)
 
 
 def spin_up_member_figures(rows):

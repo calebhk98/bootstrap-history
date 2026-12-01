@@ -10,11 +10,14 @@ from .spin_up_gap import window_gaps, worst_price_change
 from .spin_up_year import watched_goods, watched_shares, year_inputs, year_shares, year_state
 
 
-def replay(economy, inputs, watched, unskilled_trade, first_years, trimmed_years, shares=None):
+def replay(economy, inputs, watched, unskilled_trade, first_years, trimmed_years, shares=None, with_flows=False):
     """Yield one row per year: the first stage's `first_years` years, then (after the workforce is trimmed to the hours
     employers want, as the run does) the trimmed stage's `trimmed_years`. A row is {stage, year, money_supply, wage,
     money by holder, the year's money figures, year_state's price_level, rate, prices and settle quantities, and "mix":
-    what the year's economy is made of (sim/economy/spin_up_mix.py)}."""
+    what the year's economy is made of (sim/economy/spin_up_mix.py)}; `with_flows` adds "flows" (goods bought and sold
+    and hours hired by kind of agent, sim/economy/year_flows.py) and "all_prices" (every good's price of the year)."""
+    if with_flows:
+        economy_api.keep_year_flows(economy)
     for stage, years in (("first", first_years), ("trimmed", trimmed_years)):
         if stage == "trimmed":
             economy_api.trim_workforce_to_expected_hours(economy)
@@ -28,13 +31,15 @@ def replay(economy, inputs, watched, unskilled_trade, first_years, trimmed_years
             row.update(money_by_holder_columns(economy_api.economy_book(economy), economy_api.currency_id(economy)))
             row.update(economy_api.money_year_figures(economy, outcome))
             row["mix"] = economy_api.spin_up_mix(economy, outcome)
+            if with_flows:
+                row["flows"], row["all_prices"] = economy_api.year_flows(economy), dict(outcome.prices)
             yield row
 
 
-def replay_opening(setup, cash_factor=1.0):
+def replay_opening(setup, cash_factor=1.0, with_flows=False):
     """(watched goods, the rows' generator) for the full-length spin-up of the opening `setup`, on a fresh economy whose
     households' cash is first multiplied by `cash_factor` (the ensemble's perturbation, spin_up_ensemble.py; one
-    leaves it alone)."""
+    leaves it alone); `with_flows` as `replay` takes it."""
     economy = economy_api.blank_economy(setup)
     economy_api.begin_spin_up(economy)
     if cash_factor != 1.0:
@@ -42,7 +47,7 @@ def replay_opening(setup, cash_factor=1.0):
     watched = watched_goods(economy)
     first_years, trimmed_years = stage_years(lambda declared: economy_api.spin_up_first_stage_years(economy, declared))
     return watched, replay(economy, year_inputs(economy), watched, setup.unskilled_trade, first_years, trimmed_years,
-                           watched_shares(economy, watched))
+                           watched_shares(economy, watched), with_flows)
 
 
 def end_gaps(rows, measured_years=None):

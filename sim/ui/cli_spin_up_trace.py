@@ -10,6 +10,7 @@ from sim.engine.ui_port import Sim, default_civilisation_id, load, load_civ
 from sim.markets.port_trace_holders import HOLDER_COLUMNS
 from sim.ui.spin_up_moved import format_moved, moved
 from sim.ui.spin_up_stages_report import format_end_gaps, header_line, row_line, write_stage_csv
+from sim.ui.spin_up_convergence_report import format_series, format_settle, format_twin
 from sim.ui.spin_up_by_good_report import (format_by_good, format_ensemble_by_good, format_level_parts, format_member_level_parts,
                                            format_member_misses, format_mix, format_parts)
 from sim.ui.spin_up_ensemble_report import format_ensemble, write_ensemble_csv
@@ -17,6 +18,8 @@ from sim.ui.spin_up_ensemble_run import run_ensemble
 from sim.ui.spin_up_fixture_trace import columns_of, fixture_trace, format_fixture_trace
 
 PARTS_SHOWN = 12       # goods listed in each table of what a gap is made of
+SERIES_SHOWN = 40      # series listed in the convergence table
+TWINS = (("coin a rounding error more", 1.0 + 1e-9), ("coin a twentieth more", 1.05))    # the twin replays of --convergence --twin
 MIX_ROWS_SHOWN = 24    # trades, goods and goods with several recipes listed in the mix tables
 MACRO_COLUMNS = ("year", "price_level", "wage", "unsold_hours_share", "people_unemployment", "real_output",
                  "chained_price_level")
@@ -62,6 +65,8 @@ def cmd_spin_up_trace(args):
     _tree, _prices, nodes, _wages, _goods = load()
     game = Sim(nodes, [], random.Random(1), events=False, manual=True, civ=load_civ(args.civ or default_civilisation_id()),
                cfg=markets_api.rule_set_configuration(args.rules))
+    if args.convergence:
+        return _print_convergence(game, args)
     if args.stages:
         return _print_stages(game, args.csv)
     rows = markets_api.spin_up_trace(game, args.years)
@@ -81,6 +86,29 @@ def _print_ensemble(args):
     print(format_member_misses(results))
     if args.csv:
         write_ensemble_csv(results, args.csv)
+    return 0
+
+
+def _print_convergence(game, args):
+    """Replay the spin-up's stages keeping each year's flows (--convergence), printing each year as it is stepped, then
+    whether the settle quantities' yearly changes shrink stretch over stretch and which series are still moving; with
+    --twin, two more replays whose households open with a little more coin, and how far each stands from the first."""
+    watched, replayed = markets_api.spin_up_stages(game, with_flows=True)
+    print(header_line(watched), flush=True)
+    rows = []
+    for row in replayed:
+        rows.append(row)
+        print(row_line(row, watched), flush=True)
+    print(format_end_gaps(markets_api.spin_up_end_gaps(rows)))
+    convergence = markets_api.spin_up_convergence(rows, args.stretch, SERIES_SHOWN)
+    print(format_settle(convergence, args.stretch))
+    print(format_series(convergence, args.stretch), flush=True)
+    if args.twin:
+        for label, factor in TWINS:
+            _watched, other = markets_api.spin_up_stages(game, factor)
+            print(format_twin(label, markets_api.spin_up_twin(rows, list(other), args.stretch), args.stretch), flush=True)
+    if args.csv:
+        write_stage_csv(rows, watched, args.csv)
     return 0
 
 

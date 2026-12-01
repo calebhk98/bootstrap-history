@@ -13,7 +13,7 @@ from sim.world import capital_market
 
 from .cohort_store import table_of
 from .rates import own_rate
-from . import cohort_people, plan_table, plan_year, producer_table, rule_sets
+from . import cohort_people, plan_table, plan_year, producer_table, rule_sets, year_flows
 from . import outlay_room, taxes, bondage, bondage_hours, bondage_keep, bonded_purchase, banks, carriage_hours, credit, credit_idle_rate, credit_lines, debt_relief, credit_claims, currency, lender_ask, secondary_trade, equity, land_market, lending, merchants_credit, producers, shares, sites, state_budget, tax_farming, titles_inheritance, titles_moves, titles_plots, unit_cost
 from .credit_view import CreditView
 from . import producer_blocks, transfer_rows
@@ -113,6 +113,8 @@ class Economy:
         self._own_hectares: Dict[str, float] = {}   # land households' own plots took this year, by tile
         self._year_plot_options: Optional[Dict[str, list]] = None   # own_plot_options, built once for the year being run
         self.years_stepped = 0   # years `step` has begun in this process; a reader that keeps a figure of the record until the next year compares it. Never saved
+        self.keeps_year_flows = False   # whether each year's goods and hours by kind of agent are kept for a trace (year_flows.py); never saved
+        self.year_flows: Optional[dict] = None   # those of the year last stepped, when kept
         self._work_hours: Dict[str, float] = {}     # household work each cohort keeps back this year; set when the year plans it
         self._year_arrays: Optional[YearArrays] = None   # the year arrays as the last phase left them: the next year starts from them (`YearArrays.carried`), the equity is built over them. Never saved
 
@@ -564,6 +566,8 @@ class Economy:
             if tile is not None and quantity > 0.0:
                 record.goods.add_output(tile, good, quantity)
         prices = national_prices(record)
+        self.year_flows = (year_flows.by_kind(ledger.sold.items(), ledger.received.as_plain(), ledger.hours_hired_by_market.items())
+                           if self.keeps_year_flows else None)
         return YearOutcome(year=record.memory.year, basket_price_level=level, prices=prices,
                            wages=mean_wages, rate=record.memory.rates[money],
                            money_supply=record.book.money_supply(money), hunger_by_tile=hunger,
