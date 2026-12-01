@@ -845,6 +845,9 @@ on the trial tree for anything about food.
 6. Then section 6o's list (the steel recipe and fuel against sources, the needs, an input named by need, late supply,
    the remaining knife-edges, the shrinking as a test).
 
+**Read on the trial over eight runs and left shelved** (Update 54): the scarcity multiple (far worse), the upper
+level on implements (no wind-down on wheat, but worse on every median), remembering the traded price whole (runaway).
+
 **Known and left.** A dead labour market's remembered wage follows its floor without bound. The classical wage floor
 still stands for a household with no plot. The work households do for themselves (hand grinding among it) takes nearly as many
 hours as all hired work; how much is grinding was not measured. A market's remembered price weighs a trade against what buyers wanted, so a lasting shortage does not

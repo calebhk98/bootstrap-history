@@ -3127,6 +3127,12 @@ median is larger, the prices' most. Steel is bought there at twice the quantity 
 more charcoal a tonne, which is the input that already ran short there (Update 52). The correction is kept as what
 the data say; that economy goes when millet is gated.
 
+**The upper level on implements, read again on the trial** (`tried/implements_upper_level_from_iron_a_head.patch`,
+eight runs). On millet it wound the economy down, households having hours and no wants left (Update 51). On wheat it
+does not, food taking far more of their work, but no member passes and every median gap is larger than without it;
+steel leaves the list of what moves the misses and plough teams, flour and the interest rate take its place. Left
+shelved.
+
 **The convergence table on the trial** (`spin-up-trace --civ england_1300 --rules clearing --convergence` in the
 trial tree, one run, with the steel correction). The largest yearly change of each settle quantity shrinks decade by
 decade over the first five and then stops shrinking at a few hundredths. The series still moving at the end are led
