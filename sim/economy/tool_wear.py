@@ -104,11 +104,12 @@ def plant_stock_wanted(recipe: Recipe, hours: float, specs: Mapping[GoodId, Good
 
 
 def tool_bids(buyer, tile, area_of, price_of, held_of, recipes: Mapping[str, Recipe], hours_by_recipe: Mapping[str, float],
-              specs: Mapping[GoodId, GoodSpec], cash: float, with_plant: bool = False) -> List[Bid]:
+              specs: Mapping[GoodId, GoodSpec], cash: float, with_plant: bool = False, worth_of=None) -> List[Bid]:
     """A household's bids for the tools its own-plot hours wear: the stock the hours keep in use, less what it
     holds after this year's wear (the durable rule). `area_of(good)`, `price_of(good)` (last year's, or None)
     and `held_of(good)` read the market and the household's holdings. Budgets sum to no more than `cash`.
-    `with_plant` adds the plant its runs tie up (`tool_stock_wanted`)."""
+    `with_plant` adds the plant its runs tie up (`tool_stock_wanted`). `worth_of(good)` is the most a unit is worth to the
+    household (`plot_means.worth_of_means`; None: no figure): the bid takes nothing above it."""
     wanted: Dict[GoodId, float] = {}
     for recipe_id, hours in sorted(hours_by_recipe.items()):
         for good, stock in tool_stock_wanted(recipes[recipe_id], hours, specs, with_plant).items():
@@ -126,5 +127,11 @@ def tool_bids(buyer, tile, area_of, price_of, held_of, recipes: Mapping[str, Rec
     wanted_cash = sum(quantity * price * (1.0 + FLOOR_BUDGET_PRICE_MARGIN) for _good, quantity, price in rows)
     scale = min(1.0, max(0.0, cash) / wanted_cash) if wanted_cash > 0.0 else 0.0
     return [Bid(buyer, good, area_of(good), tile, quantity, 0.0, price, 0.0,
-                quantity * price * (1.0 + FLOOR_BUDGET_PRICE_MARGIN) * scale)
+                quantity * price * (1.0 + FLOOR_BUDGET_PRICE_MARGIN) * scale, maximum_price=_top(worth_of, good))
             for good, quantity, price in rows if scale > 0.0]
+
+
+def _top(worth_of, good: GoodId) -> float:
+    """The top of a bid for `good`: what `worth_of` says a unit is worth, none where it has no figure."""
+    worth = worth_of(good) if worth_of is not None else None
+    return float("inf") if worth is None else worth

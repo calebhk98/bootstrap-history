@@ -6,7 +6,7 @@ import unittest
 
 from sim.economy import opening_plot_tools, plot_means
 from sim.economy.tool_wear import plant_stock_wanted, tool_bids, tool_stock_wanted
-from sim.economy.types import GoodSpec, Recipe
+from sim.economy.types import GoodSpec, Recipe, ToolFallback
 
 RUN_HOURS = 400.0
 TEAM_PER_RUN = 40.0       # kilograms of draught animal a run ties up
@@ -60,6 +60,41 @@ class OpeningStockWithPlant(unittest.TestCase):
         self.assertEqual(opening_plot_tools.stock_by_good({"plough": RUN_HOURS}, {"plough": PLOUGH}, SPECS, with_plant=True),
                          {"team": TEAM_PER_RUN})
         self.assertEqual(opening_plot_tools.stock_by_good({"plough": RUN_HOURS}, {"plough": PLOUGH}, SPECS), {})
+
+
+BY_HAND = Recipe("plough", {"grain": 300.0}, {"spade": 0.5}, {"farmer": RUN_HOURS}, {"team": TEAM_PER_RUN}, {}, 10.0,
+                 tool_wear={"spade": 0.5}, tool_fallbacks={"spade": (ToolFallback("", 0.0, 2.5, ("farmer",)),)})
+WORTH_SPECS = dict(SPECS, spade=GoodSpec("spade", 1.0, 0.0, 2.0, "tool"))
+
+
+class WorthOfMeans(unittest.TestCase):
+    def test_a_team_is_worth_the_hours_it_saves_over_the_years_it_lasts(self):
+        # by hand a run takes two and a half times the hours; a run ties up TEAM_PER_RUN, of which a year wears one part in LIFE
+        worth = plot_means.worth_of_means(BY_HAND, WORTH_SPECS, 2.0)
+        self.assertAlmostEqual(worth["team"], 2.0 * 1.5 * RUN_HOURS / (TEAM_PER_RUN / LIFE))
+
+    def test_a_tool_is_worth_the_hours_it_saves_for_what_a_run_wears_of_it(self):
+        worth = plot_means.worth_of_means(BY_HAND, WORTH_SPECS, 2.0)
+        self.assertAlmostEqual(worth["spade"], 2.0 * 1.5 * RUN_HOURS / 0.5)
+
+    def test_a_recipe_that_saves_nothing_by_its_means_names_no_worth(self):
+        self.assertEqual(plot_means.worth_of_means(PLOUGH, SPECS, 2.0), {})
+
+    def test_no_wage_no_worth(self):
+        self.assertEqual(plot_means.worth_of_means(BY_HAND, WORTH_SPECS, 0.0), {})
+
+
+class BidsWithATop(unittest.TestCase):
+    def bids(self, worth_of=None):
+        return tool_bids("home", "tile", lambda good: "area", lambda good: 3.0, lambda good: 0.0, {"plough": PLOUGH},
+                         {"plough": 2.0 * RUN_HOURS}, SPECS, 1e9, with_plant=True, worth_of=worth_of)
+
+    def test_a_bid_carries_what_the_good_is_worth_as_its_top(self):
+        self.assertEqual(self.bids(lambda good: 88.0)[0].maximum_price, 88.0)
+
+    def test_with_no_worth_the_bid_has_no_top(self):
+        self.assertEqual(self.bids()[0].maximum_price, float("inf"))
+        self.assertEqual(self.bids(lambda good: None)[0].maximum_price, float("inf"))
 
 
 class HoursWithTheTeamHeld(unittest.TestCase):

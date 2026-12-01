@@ -8,7 +8,7 @@ from typing import List
 
 from . import household_work_year
 from . import carriage_fleet_book, carriage_hours, carriage_wear, households_cohort, households_orders_pack, land_bid_year, merchants
-from . import merchants_book, merchants_plan, rule_sets, state_budget, state_store, tool_wear
+from . import merchants_book, merchants_plan, plot_means, producers, rule_sets, state_budget, state_store, tool_wear, unit_cost
 from .cohort_reads import populated_tiles
 from .cohort_order_figures import order_figures
 from .cohort_store import table_of
@@ -18,6 +18,12 @@ from .opening_bid_memory import BidMemory
 from .order_rows import OrderRows
 from .protocols import AgentOrders
 from .rates import own_rate
+
+
+def _wage_an_hour(recipe, tile, view) -> float:
+    """What an hour of the recipe earns at the tile: its trades' wages there, by the hours a run takes of each."""
+    hours = sum(recipe.labour_hours.values())
+    return unit_cost.labour_cost_per_run(recipe, producers.live_wages_at(tile, recipe, view)) / hours if hours > 0.0 else 0.0
 
 
 def cohort_orders(setup, record, view, ledger, order_book, own_options=None) -> List:
@@ -32,6 +38,7 @@ def cohort_orders(setup, record, view, ledger, order_book, own_options=None) -> 
     smooth_rise = not record.settling
     tool_bids_of, entries, plain = {}, [], {}
     keeps_plant = rule_sets.of(setup).plot_keeps_its_plant()
+    means_top = rule_sets.of(setup).plot_means_top
     cash_of = record.book.balance_by_agent([cohort.agent_id for cohort in cohorts], money)       # nothing posts while the orders are made
     for cohort in cohorts:
         basket = memory.basket(setup, record, cohort)
@@ -39,10 +46,12 @@ def cohort_orders(setup, record, view, ledger, order_book, own_options=None) -> 
         income = ledger.wages_in.get(cohort.agent_id, 0.0) + record.capital_markets.property_income.get(cohort.agent_id, 0.0)
         cash = cash_of[cohort.agent_id]
         plot_hours = ledger.own_plot_hours.get(cohort.agent_id)
+        worth = plot_means.worth_by_good(setup.recipes, plot_hours, setup.specs,
+                                         lambda recipe_id: _wage_an_hour(setup.recipes[recipe_id], cohort.tile, view), means_top) if plot_hours else {}
         tool_bids = tool_wear.tool_bids(
             cohort.agent_id, cohort.tile, lambda good: view.area_of(good, cohort.tile), lambda good: view.offered_price(good, view.area_of(good, cohort.tile)),
             lambda good: view.stock(cohort.agent_id, good, cohort.tile), setup.recipes, plot_hours, setup.specs, cash,
-            with_plant=keeps_plant) if plot_hours else []
+            with_plant=keeps_plant, worth_of=worth.get) if plot_hours else []
         tool_bids_of[cohort.agent_id] = tool_bids
         spendable = cash - sum(bid.budget for bid in tool_bids)
         grown_units = ledger.grown_units.get(cohort.agent_id)

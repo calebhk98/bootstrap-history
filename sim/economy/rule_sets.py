@@ -69,6 +69,7 @@ class RuleSet:
     untraded_quote_step: Callable       # (the quote of a market that traded nothing, last year's price) -> the price the quote is remembered at (price_step.py)
     recipe_shares_of_a_good: Callable   # (what a unit of a good costs by each recipe that makes it, cheapest first) -> the share of the good each makes at the opening (None: the cheapest alone; opening_recipe_shares.py)
     plot_keeps_its_plant: Callable      # () -> whether a household keeps the plant its plot's runs tie up (a plough team) as it keeps its tools (plot_means.py, tool_wear.plant_stock_wanted)
+    plot_means_top: Callable            # (a recipe a plot works, the goods' specs, the wage an hour of it earns) -> {good: the most a unit of its tools or plant is worth to the household} (plot_means.py)
     stock_floor_price: Callable         # (the reservation a seller posted for its stock) -> the price under which its supply curve keeps every unit (stock_supply.py)
     spin_up_coin_wear: Callable         # (coin's declared wear share, whether the economy is settling, the coin stock, coin the mint struck this year net of melting) -> the share of each holding that wears this year (spin_up_coin.py)
 
@@ -139,6 +140,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                     untraded_quote_step=price_step.as_found,
                     recipe_shares_of_a_good=opening_recipe_shares.cheapest_takes_all,
                     plot_keeps_its_plant=plot_means.plant_left_to_hand,
+                    plot_means_top=plot_means.means_at_any_price,
                     stock_floor_price=stock_supply.kept_under_the_carrying_value,
                     spin_up_coin_wear=spin_up_coin.as_declared,
                     need_mix_on_usual_prices=need_mix_prices.chosen_on_the_offered_prices,
@@ -178,6 +180,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                       untraded_quote_step=price_step.as_found,
                       recipe_shares_of_a_good=opening_recipe_shares.shared_by_cost,
                       plot_keeps_its_plant=plot_means.plant_kept_as_tools_are,
+                      plot_means_top=plot_means.worth_of_means,
                       stock_floor_price=stock_supply.kept_under_the_carrying_value,
                       spin_up_coin_wear=spin_up_coin.no_more_than_struck_while_settling,
                       need_mix_on_usual_prices=need_mix_prices.chosen_on_the_usual_prices,
