@@ -824,8 +824,9 @@ on the trial tree for anything about food.
    short of its food and the worst about two hundredths, and most misses are prices moved by Noric steel. So the next
    gain on the trial is the steel chain of section 6o, as on millet. The food floor placed on lard
    (`probes/cohort_orders_probe.py`, `good_markets_probe.py lard_kg`) is known and small in that reading; the rule
-   that would move it (`tried/households_plan_at_a_scarcity_multiple.patch`, re-applied on the local branch
-   `scarcity-multiple-on-clearing`) was read on the trial over eight runs and is far worse: do not merge it.
+   that would move it (`tried/households_plan_at_a_scarcity_multiple.patch`; re-applied on commit 05cb1de4 as
+   `tried/households_plan_at_a_scarcity_multiple.reapplied_at_update_54.patch`) was read on the trial over eight runs
+   and is far worse: do not apply it.
 2. The Norse lands before millet can be gated: on wheat they are three quarters short from the first year
    (`probes/civ_first_years.py`), and by tile (`probes/tile_food_probe.py <trial tree> norse_900ad clearing 0`) most
    tiles have next to no fertility for a crop and the people of the one fertile tile work no plot. They need food

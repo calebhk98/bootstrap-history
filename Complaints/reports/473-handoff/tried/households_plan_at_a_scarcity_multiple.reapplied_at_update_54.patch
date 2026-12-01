@@ -1,0 +1,614 @@
+diff --git a/sim/economy/economy.py b/sim/economy/economy.py
+index 127c3340..1ee713d8 100644
+--- a/sim/economy/economy.py
++++ b/sim/economy/economy.py
+@@ -41,7 +41,7 @@ from .types import EDGE_CONSUMPTION, GoodsMove
+ from .national_prices import national_prices, national_wages
+ from .merchants_dispatch import dispatch_merchants
+ from .year_arrays import YearArrays, same_source, source_of
+-from .year_close import close_agents, money_taxes, remember_basket_price_level, wear_and_spoilage
++from .year_close import close_agents, learn_planning_scarcity, money_taxes, remember_basket_price_level, wear_and_spoilage
+ from .year_goods import clear_goods
+ from .year_order_sources import cohort_orders, merchant_orders, state_orders
+ from .goods_order_book import new_order_book
+@@ -155,11 +155,13 @@ class Economy:
+         return self._rebuild_carriage()
+ 
+     def view(self) -> YearView:
+-        return CreditView(self.record.memory, self.record.book, self.area_map, self.setup.currency_id, self.setup,
++        view = CreditView(self.record.memory, self.record.book, self.area_map, self.setup.currency_id, self.setup,
+                           labour_area, loans=lambda: self.record.credit.loans, equity=self._equity_read,
+                           loss_rates=lambda: self.record.credit.loss_rates,
+                           pooled=self.record.credit.contracts.deposit_value, public_premium=lambda: self.record.credit.public_premium,
+                           land_yield=lambda: self.record.credit.land_yield)
++        view.planning_scarcity = self.record.goods.planning_scarcity      # the multiples households price their needs with (planning_scarcity.py)
++        return view
+ 
+     def _equity_read(self, view) -> Dict[str, float]:
+         arrays = self._year_arrays
+@@ -315,6 +317,7 @@ class Economy:
+         close_idle_producers(setup, record)
+         self._leave_what_plots_did_not_sell(close_view)
+         wear_and_spoilage(setup, record, inputs.durable_users)
++        learn_planning_scarcity(setup, record)
+         level = remember_basket_price_level(setup, record)
+         record.memory.advance_year()
+         return self._outcome(ledger, level, extraction, stocks_at_start)
+diff --git a/sim/economy/goods_record.py b/sim/economy/goods_record.py
+index 9a1987e7..81790c3b 100644
+--- a/sim/economy/goods_record.py
++++ b/sim/economy/goods_record.py
+@@ -44,6 +44,7 @@ class GoodsRecord(OwnedRecord):
+     opening_demand_by_country: Dict[str, Dict[str, float]] = field(default_factory=dict)  # country -> good -> quantity its households were seeded to want
+     buyer_limits: Dict[str, float] = field(default_factory=dict)         # good -> the highest price a household bid for it took units at when it last cleared (ask_ceiling.buyer_limit)
+     output_by_tile: Dict[TileId, Dict[str, float]] = field(default_factory=dict)   # tile -> good -> units the home producers made last year
++    planning_scarcity: Dict[str, float] = field(default_factory=dict)    # good -> the multiple of its offered price households plan it at; a good at one is absent (planning_scarcity.py)
+ 
+     OWNERS = ("goods_record", "year_goods", "entry_margin", "goods_good_clear")
+     ENCODERS = {"volumes": _saved, "unsold": _saved, "unmet": _saved, "margin_years": _saved}
+@@ -65,6 +66,11 @@ class GoodsRecord(OwnedRecord):
+         else:
+             self.buyer_limits[good] = limit
+ 
++    def note_planning_scarcity(self, multiples: Dict[str, float]) -> None:
++        """The goods' planning multiples for the coming year, written into the one store the year's views read."""
++        self.planning_scarcity.clear()
++        self.planning_scarcity.update(multiples)
++
+     def reset_output(self) -> None:
+         self.output_by_tile = {}
+ 
+diff --git a/sim/economy/households_basket.py b/sim/economy/households_basket.py
+index 00052292..d734c490 100644
+--- a/sim/economy/households_basket.py
++++ b/sim/economy/households_basket.py
+@@ -20,11 +20,13 @@ from .types import TileId
+ 
+ def need_prices(basket: Basket, view: MarketView, tile: TileId) -> PricedNeeds:
+     """Each need that has a priced good on this tile (the kernel's `need_basket.need_prices` at the
+-    tile's market prices, the mix chosen on the prices the view's rule set names: need_mix_prices.py).
++    tile's market prices, the mix chosen on the prices the view's rule set names (need_mix_prices.py) with each good at the
++    multiple the view's households plan it at (planning_scarcity.py).
+     A pass that prices many cohorts shares the result by basket (`BidMemory.priced`)."""
+     goods = sorted({good for spec in basket.needs for good, _effect in spec.goods})
+     prices = offered_prices_for(view, tile, goods)
+-    return priced_needs_at(basket, prices, mix_prices=need_mix_prices.prices_for(view, tile, goods))
++    return priced_needs_at(basket, prices, mix_prices=need_mix_prices.prices_for(view, tile, goods),
++                           scarcity=getattr(view, "planning_scarcity", None))
+ 
+ 
+ def tile_need_prices(setup, view: MarketView, tile: TileId) -> PricedNeeds:
+diff --git a/sim/economy/planning_scarcity.py b/sim/economy/planning_scarcity.py
+new file mode 100644
+index 00000000..2604279c
+--- /dev/null
++++ b/sim/economy/planning_scarcity.py
+@@ -0,0 +1,99 @@
++"""What it takes a household to get a good (the rule sets' `planning_scarcity_learnt`). A market can leave its buyers
++short year after year at a price that does not rise to clear it (its makers want for an input, or cannot grow). The
++money households bid there comes back unspent, and in a year the good drops out of their sight it lands on the need's
++other goods all at once. Where the rule learns, a household chooses the mix of goods within each need with a good
++reckoned at its offered price times a multiple that rises while the good's markets deliver far less than was asked
++(`PLANNING_SERVED_ENOUGH`) and eases once nobody goes short (`need_basket.priced_need`'s `scarcity_of`): the money moves to the goods that can be
++had. What a need costs is still reckoned at the goods' own prices, and the market's price and what its sellers read
++are untouched."""
++from typing import Dict, Mapping, Sequence
++
++from sim.constants import declare
++
++_RETIRE = "Complaints/473: a market whose price rises to clear it inside the year leaves no buyer short to learn from"
++
++PLANNING_SERVED_ENOUGH = declare(
++    "PLANNING_SERVED_ENOUGH", 0.5, kind="temporary_heuristic", unit="share of the units asked for that were delivered",
++    source=None, confidence="D", retire=_RETIRE,
++    why="At or above this share a good's planning multiple stays where it is; only a good that delivers less than "
++        "this of what is asked is taken to be out of reach. A market that is a little short now and then carries no "
++        "multiple: with a share near one, flour, milk and a physic each a few points short in turn passed their "
++        "buyers back and forth every year and moved output by several points (Complaint 473 Update 49). Not fitted.")
++PLANNING_STEP_SHARE = declare(
++    "PLANNING_STEP_SHARE", 0.6, kind="temporary_heuristic",
++    unit="share of the way (in logs) from this year's spending on a short good to the spending that fits what was delivered",
++    source=None, confidence="D", retire=_RETIRE,
++    why="How fast households stop budgeting for a good they cannot get. A whole step would overshoot wherever the "
++        "makers answer the same year. Not fitted.")
++PLANNING_MOST_RAISED_A_YEAR = declare(
++    "PLANNING_MOST_RAISED_A_YEAR", 3.0, kind="temporary_heuristic", unit="largest factor a planning multiple rises by in a year",
++    source=None, confidence="D", retire=_RETIRE,
++    why="A good that vanishes in one year does not send its whole budget onto its substitutes the next: the move is "
++        "spread over a few years. Not fitted.")
++PLANNING_RELAX_SHARE = declare(
++    "PLANNING_RELAX_SHARE", 0.2, kind="temporary_heuristic",
++    unit="share of a planning multiple's excess over one given up in a year in which no buyer went short",
++    source=None, confidence="D", retire=_RETIRE,
++    why="Once a good can be had again households come back to it over some years, not at once. Not fitted.")
++PLANNING_MOST_MULTIPLE = 1.0e6      # a numerical bound: beyond it a good's share of its need is nothing to any precision
++NEGLIGIBLE_EXCESS = 1.0e-6          # a numerical bound: a multiple this close to one is kept as none
++
++
++def multiple_after(multiple: float, delivered: float, unmet: float, spending_elasticity: float) -> float:
++    """A good's planning multiple a year on. `delivered` and `unmet` are the units its markets delivered and left its
++    buyers short of; `spending_elasticity` is how many per cent less a household spends on a good per cent its price
++    rises (the need's substitution elasticity less one). Short of `PLANNING_SERVED_ENOUGH` the multiple rises by the
++    step toward the spending that fits what was delivered, by no more than a year allows; with nobody short it eases
++    toward one; otherwise, and where spending does not fall with the price, it stays."""
++    if not spending_elasticity > 0.0:
++        return multiple
++    if not unmet > 0.0:
++        return 1.0 + (multiple - 1.0) * (1.0 - PLANNING_RELAX_SHARE)
++    served = max(0.0, delivered) / (max(0.0, delivered) + unmet)
++    if served >= PLANNING_SERVED_ENOUGH:
++        return multiple
++    rise = PLANNING_MOST_RAISED_A_YEAR
++    if served > 0.0:
++        rise = min(rise, (1.0 / served) ** (PLANNING_STEP_SHARE / spending_elasticity))
++    return min(PLANNING_MOST_MULTIPLE, multiple * rise)
++
++
++def learnt(multiples: Mapping[str, float], delivered_by_good: Mapping[str, float], unmet_by_good: Mapping[str, float],
++           goods_by_need: Sequence[Sequence[str]], spending_elasticity: float) -> Dict[str, float]:
++    """{good: its planning multiple a year on} for the goods of `goods_by_need` (each need's goods) whose multiple
++    stands above one, in sorted order. Within a need only the goods' multiples against one another move the mix, so
++    each need's are divided by its lowest (`against_the_needs_lowest`): a need all of whose goods are short keeps its
++    figures bounded, and its least short good is planned at its price."""
++    raised = {good: multiple_after(multiples.get(good, 1.0), delivered_by_good.get(good, 0.0), unmet_by_good.get(good, 0.0), spending_elasticity)
++              for good in sorted({good for goods in goods_by_need for good in goods})}
++    found = against_the_needs_lowest(raised, goods_by_need)
++    return {good: multiple for good, multiple in found.items() if multiple > 1.0 + NEGLIGIBLE_EXCESS}
++
++
++def against_the_needs_lowest(multiples: Mapping[str, float], goods_by_need: Sequence[Sequence[str]]) -> Dict[str, float]:
++    """The multiples with each need's goods divided by the lowest among them, need after need in the order given (a
++    good that serves two needs is divided for both); a good with no multiple stands at one."""
++    found = dict(multiples)
++    for goods in goods_by_need:
++        if not goods:
++            continue
++        lowest = min(found.get(good, 1.0) for good in goods)
++        if lowest > 1.0:
++            for good in goods:
++                found[good] = found.get(good, 1.0) / lowest
++    return found
++
++
++def nothing_learnt(_multiples: Mapping[str, float], _delivered_by_good: Mapping[str, float], _unmet_by_good: Mapping[str, float],
++                   _goods_by_need: Sequence[Sequence[str]], _spending_elasticity: float) -> Dict[str, float]:
++    """No good carries a multiple: households plan every good at its offered price."""
++    return {}
++
++
++def by_good(figures_by_market: Mapping[str, float], separator: str) -> Dict[str, float]:
++    """{good: the figure summed over its markets}; a market's key is its good, `separator`, its area."""
++    totals: Dict[str, float] = {}
++    for key in sorted(figures_by_market):
++        good = key.split(separator, 1)[0]
++        totals[good] = totals.get(good, 0.0) + figures_by_market[key]
++    return totals
+diff --git a/sim/economy/priced_need_kernel.py b/sim/economy/priced_need_kernel.py
+index 8961ca31..0c889630 100644
+--- a/sim/economy/priced_need_kernel.py
++++ b/sim/economy/priced_need_kernel.py
+@@ -120,13 +120,14 @@ def price_ceilings(first, last, prices, effects, priced, ceiling):
+ 
+ 
+ @njit
+-def price_needs(needs, rows, price_matrix, quality_reach, with_limits, mix_matrix):
++def price_needs(needs, rows, price_matrix, quality_reach, with_limits, mix_matrix, scarcity):
+     """Every need priced: `need_basket.priced_need` for each need row, at the offered prices of its tile (`price_matrix[tile, good]`, NaN
+     for none). Writes `price` and `priced` (a good with a positive price that gives need units), `share`, `ceiling` at the good rows and
+     `need_priced` and `price_index` at the need rows. `quality_reach` (0 to 1) is how far the buyer pays for quality; `with_limits` says
+     whether any good has a share limit (else the search is skipped). `mix_matrix`, the shape of `price_matrix`, holds the prices the mix
+     is chosen on (`priced_need`'s `mix_price_of`): a good with no positive one there is weighed at its offered price, and the price
+-    matrix itself chooses the mix on the offer."""
++    matrix itself chooses the mix on the offer. `scarcity[good]` is how many times its price a buyer reckons the good at when choosing
++    the mix (one for a good the markets deliver; `need_basket.priced_need`'s `scarcity_of`)."""
+     row_count = rows.row_count[0]
+     mix_price = np.zeros(row_count)
+     units = np.zeros(row_count)
+@@ -142,7 +143,7 @@ def price_needs(needs, rows, price_matrix, quality_reach, with_limits, mix_matri
+             price = price_matrix[needs.tile[need], rows.good[row]]
+             rows.price[row] = price
+             rows.priced[row] = 1 if (price > 0.0 and rows.effect[row] > 0.0) else 0
+-            valued[row] = rows.effect[row] * rows.quality[row] ** quality_reach
++            valued[row] = rows.effect[row] * rows.quality[row] ** quality_reach / scarcity[rows.good[row]]
+             chosen_on = mix_matrix[needs.tile[need], rows.good[row]]
+             mix_price[row] = chosen_on if chosen_on > 0.0 else price
+         if mix_shares(first, last, mix_price, rows.effect, valued, needs.exponent[need], rows.priced, rows.share, partials) == 0:
+diff --git a/sim/economy/priced_need_prime.py b/sim/economy/priced_need_prime.py
+index 9e7b7f71..94d23cfa 100644
+--- a/sim/economy/priced_need_prime.py
++++ b/sim/economy/priced_need_prime.py
+@@ -46,7 +46,7 @@ def price_asked(view, reads: dict, pending: List[tuple]) -> bool:
+     mix_matrix = need_mix_prices.matrix_for(view, tiles, GOODS.names)
+     if mix_matrix is need_mix_prices.NO_MATRIX:
+         return False
+-    answer = PricedBatch(batch, matrix, mix_matrix=mix_matrix)
++    answer = PricedBatch(batch, matrix, mix_matrix=mix_matrix, scarcity=getattr(view, "planning_scarcity", None))     # the mix at the multiples households plan the goods at
+     for (tile, key, _basket), positions in zip(pending, answer.positions_by_request()):
+         reads[("need_prices", tile, key)] = PricedNeeds(answer, positions)
+     return True
+diff --git a/sim/economy/priced_need_tables.py b/sim/economy/priced_need_tables.py
+index 719d6e7c..ec210b47 100644
+--- a/sim/economy/priced_need_tables.py
++++ b/sim/economy/priced_need_tables.py
+@@ -195,3 +195,15 @@ def price_matrix(tile_prices: Sequence) -> numpy.ndarray:
+             if place is not None and price is not None:
+                 matrix[row, place] = price
+     return matrix
++
++
++def scarcity_by_number(multiples, count: int) -> numpy.ndarray:
++    """One figure per good number below `count`: the good's planning multiple in `multiples` (good -> multiple, or None for none;
++    sim/economy/planning_scarcity.py), one for a good that carries none."""
++    figures = numpy.ones(count)
++    number = GOODS.number
++    for good, multiple in (multiples or {}).items():
++        place = number.get(good)
++        if place is not None and place < count:
++            figures[place] = multiple
++    return figures
+diff --git a/sim/economy/priced_needs.py b/sim/economy/priced_needs.py
+index a8817b93..21577da8 100644
+--- a/sim/economy/priced_needs.py
++++ b/sim/economy/priced_needs.py
+@@ -1,7 +1,7 @@
+ """Baskets priced at tiles' prices in one kernel call (`priced_need_kernel.price_needs` over the tables of `priced_need_tables`), the answer
+ kept as columns (`PricedBatch`) and read as `priced_need_list.PricedNeeds`; a `PricedNeed` object (`need_basket.need_prices` / `priced_need` at
+ the same prices) is made only for a reader that wants objects."""
+-from typing import List, Optional
++from typing import List, Mapping, Optional
+ 
+ import numpy
+ 
+@@ -9,16 +9,18 @@ from sim.world.need_basket import Basket, PricedNeed
+ 
+ from .priced_need_kernel import price_needs
+ from .priced_need_list import ColumnArrays, PricedNeeds
+-from .priced_need_tables import GOODS, NeedBatch, price_matrix
++from .priced_need_tables import GOODS, NeedBatch, price_matrix, scarcity_by_number
+ 
+ 
+ class PricedBatch:
+     """A batch of requests answered, as columns over the priced goods only: need `position` has its goods in rows `start[position]` to
+     `stop[position]` of `names`, `price`, `effect`, `share` and `ceiling` (Python lists, made once), and its figure in `index[position]`."""
+ 
+-    def __init__(self, batch: NeedBatch, matrix: numpy.ndarray, quality_reach: float = 0.0, mix_matrix: Optional[numpy.ndarray] = None) -> None:
++    def __init__(self, batch: NeedBatch, matrix: numpy.ndarray, quality_reach: float = 0.0, mix_matrix: Optional[numpy.ndarray] = None,
++                 scarcity: Optional[Mapping[str, float]] = None) -> None:
+         needs, rows = batch.tables()
+-        price_needs(needs, rows, matrix, quality_reach, batch.has_limits, matrix if mix_matrix is None else mix_matrix)
++        price_needs(needs, rows, matrix, quality_reach, batch.has_limits, matrix if mix_matrix is None else mix_matrix,
++                    scarcity_by_number(scarcity, matrix.shape[1]))
+         self.batch = batch
+         self.owners = batch.owners
+         self.specs = batch.specs
+@@ -51,12 +53,14 @@ class PricedBatch:
+                           tuple(self.ceiling[first:end]) if with_ceilings else ())
+ 
+ 
+-def priced_needs_at(basket: Basket, prices: dict, quality_reach: float = 0.0, mix_prices: Optional[dict] = None) -> PricedNeeds:
++def priced_needs_at(basket: Basket, prices: dict, quality_reach: float = 0.0, mix_prices: Optional[dict] = None,
++                    scarcity: Optional[Mapping[str, float]] = None) -> PricedNeeds:
+     """The needs of `basket` that have a priced good at the prices (good -> price; a good absent has none), through the tables;
+-    `mix_prices` (good -> price) are the prices the mix is chosen on, None for the prices themselves (need_mix_prices.py)."""
++    `mix_prices` (good -> price) are the prices the mix is chosen on, None for the prices themselves (need_mix_prices.py);
++    `scarcity` is the goods' planning multiples (good -> multiple, sim/economy/planning_scarcity.py), None for none."""
+     batch = NeedBatch()
+     batch.add(0, 1.0 - basket.substitution, basket.needs)
+-    answer = PricedBatch(batch, price_matrix([prices]), quality_reach, None if mix_prices is None else price_matrix([mix_prices]))
++    answer = PricedBatch(batch, price_matrix([prices]), quality_reach, None if mix_prices is None else price_matrix([mix_prices]), scarcity)
+     return PricedNeeds(answer, answer.positions_by_request()[0])
+ 
+ 
+diff --git a/sim/economy/rule_sets.py b/sim/economy/rule_sets.py
+index 6c48a3aa..fd1b02c9 100644
+--- a/sim/economy/rule_sets.py
++++ b/sim/economy/rule_sets.py
+@@ -14,7 +14,7 @@ from sim.labour.api import clear_labour_at_one_wage, clear_labour_by_search
+ from . import (basket_counted, close_pack, coin_cost, durable_stock, goods_clear_one_price, goods_good_clear, goods_respend_year, households_store,
+                input_orders_after_hiring, input_worth, labour_ask_floor, labour_demand, land_bid,
+                making_cost_alone, merchant_expectations, merchant_route_shares, merchant_stuck_stock, merchant_volume_news, merchant_wage_loans, need_mix_prices, opening_issuer_coin,
+-               opening_recipe_shares, outside_option_step, plot_hours_value, plot_means, plot_plan, plot_spare, price_step,
++               opening_recipe_shares, outside_option_step, planning_scarcity, plot_hours_value, plot_means, plot_plan, plot_spare, price_step,
+                rate_step, servant_hours_counted, spin_up_coin, spin_up_migration, spin_up_seats, spin_up_stop, spin_up_trim, spin_up_valued, stock_supply,
+                unkept_goods)
+ from .setup import DEFAULT_RULE_SET as SEARCH
+@@ -78,6 +78,8 @@ class RuleSet:
+     plot_means_top: Callable            # (a recipe a plot works, the goods' specs, the wage an hour of it earns) -> {good: the most a unit of its tools or plant is worth to the household} (plot_means.py)
+     stock_floor_price: Callable         # (the reservation a seller posted for its stock) -> the price under which its supply curve keeps every unit (stock_supply.py)
+     spin_up_coin_wear: Callable         # (coin's declared wear share, whether the economy is settling, the coin stock, coin the mint struck this year net of melting) -> the share of each holding that wears this year (spin_up_coin.py)
++    planning_scarcity_learnt: Callable  # (the goods' planning multiples, units delivered by good, units buyers were left short of by good, each need's goods,
++                                        #  how far spending on a good falls with its price) -> the multiples households plan the goods at next year (planning_scarcity.py)
+ 
+ 
+ def planned_hours_bids(_setup, _record, _view, plans, bid_table) -> None:
+@@ -156,7 +158,8 @@ RULE_SETS: Dict[str, RuleSet] = {
+                     stock_floor_price=stock_supply.kept_under_the_carrying_value,
+                     spin_up_coin_wear=spin_up_coin.as_declared,
+                     need_mix_on_usual_prices=need_mix_prices.chosen_on_the_offered_prices,
+-                    store_gap_share=households_store.the_gap_beyond_a_band),
++                    store_gap_share=households_store.the_gap_beyond_a_band,
++                    planning_scarcity_learnt=planning_scarcity.nothing_learnt),
+     CLEARING: RuleSet(sales_the_plan_holds_to=hold_to_stock_alone,
+                       expected_sales_after_close=unkept_goods.expected_sales_by_takings_where_unkept,
+                       producer_labour_bids=schedule_bids_with_coin_cost, labour_clearing=clear_labour_at_one_wage,
+@@ -202,7 +205,8 @@ RULE_SETS: Dict[str, RuleSet] = {
+                       stock_floor_price=stock_supply.kept_under_the_carrying_value,
+                       spin_up_coin_wear=spin_up_coin.no_more_than_struck_while_settling,
+                       need_mix_on_usual_prices=need_mix_prices.chosen_on_the_usual_prices,
+-                      store_gap_share=households_store.a_share_of_the_gap),
++                      store_gap_share=households_store.a_share_of_the_gap,
++                      planning_scarcity_learnt=planning_scarcity.learnt),
+ }
+ 
+ 
+diff --git a/sim/economy/year_close.py b/sim/economy/year_close.py
+index dc0e3b29..8e24fa6f 100644
+--- a/sim/economy/year_close.py
++++ b/sim/economy/year_close.py
+@@ -4,7 +4,7 @@ import math
+ from types import MappingProxyType
+ from typing import Dict, Mapping, Tuple
+ 
+-from . import basket_counted, credit_claims, producer_table, rule_sets
++from . import basket_counted, credit_claims, planning_scarcity, producer_table, rule_sets
+ from .staffed_runs import staffed_runs
+ from .expected_sales import demand_seen, market_capacities
+ from . import (practice, firm_finance, firm_year, tax_farming, merchants_news, carriage_hours, currency, expansion_price, merchants, ownership, producer_exit, shares,
+@@ -12,7 +12,7 @@ from . import (practice, firm_finance, firm_year, tax_farming, merchants_news, c
+ from .cohort_store import table_of
+ from .home_scope import has_partners, home_cohort_ids, on_home_tile
+ from . import households_cohort
+-from .market_memory import market_key
++from .market_memory import KEY_SEPARATOR, market_key
+ from .national_prices import national_prices, traded_spending_weights, usual_volumes
+ from .notional import recently_traded_goods
+ from .setup import labour_area
+@@ -223,6 +223,17 @@ def basket_counted_now(setup, record) -> Dict[str, float]:
+                                   rule_sets.of(setup).basket_quantity_counted)
+ 
+ 
++def learn_planning_scarcity(setup, record) -> None:
++    """The multiples households plan each good at next year, by the economy's rule set (planning_scarcity.py): learnt
++    from what the year's markets delivered and left buyers short of, over the goods that serve a need; the coin metal
++    is left out (the mint wants all there is of it, so its market always leaves a buyer short)."""
++    coin_metal = record.currency.backing_good
++    goods_by_need = [[good for good, _effect in need.goods if good != coin_metal] for need in setup.basket.needs]
++    record.goods.note_planning_scarcity(rule_sets.of(setup).planning_scarcity_learnt(
++        record.goods.planning_scarcity, planning_scarcity.by_good(dict(record.goods.volumes.items()), KEY_SEPARATOR),
++        planning_scarcity.by_good(dict(record.goods.unmet.items()), KEY_SEPARATOR), goods_by_need, setup.basket.substitution - 1.0))
++
++
+ def remember_basket_price_level(setup, record) -> float:
+     """The fixed basket's cost at today's prices over its cost at the base prices, over the goods that
+     traded recently (notional.RECENT_TRADE_YEARS): a good that has not cleared holds only an estimate,
+diff --git a/sim/tests/test_planning_scarcity.py b/sim/tests/test_planning_scarcity.py
+new file mode 100644
+index 00000000..d70e2ac1
+--- /dev/null
++++ b/sim/tests/test_planning_scarcity.py
+@@ -0,0 +1,123 @@
++"""What it takes a household to get a good: the search rules learn nothing, the clearing rules raise a good's planning
++multiple while its markets deliver less than was asked and ease it once nobody goes short."""
++
++QUICK_TOPIC = True
++
++import math
++import types
++import unittest
++
++from sim.economy import planning_scarcity, rule_sets, year_close
++from sim.economy.goods_record import GoodsRecord
++
++
++class MultipleAfter(unittest.TestCase):
++    def test_a_good_that_delivers_most_of_what_is_asked_keeps_its_multiple(self):
++        self.assertEqual(planning_scarcity.multiple_after(4.0, 95.0, 5.0, 1.0), 4.0)
++        self.assertEqual(planning_scarcity.multiple_after(1.0, 60.0, 40.0, 1.0), 1.0)     # a little short: no multiple begins
++
++    def test_a_good_short_rises_by_the_step_toward_the_spending_that_fits_what_is_delivered(self):
++        # a quarter of what was asked was delivered and spending falls one for one with the price: the spending that fits
++        # is a quarter, and the multiple takes the declared share of that way (in logs)
++        after = planning_scarcity.multiple_after(1.0, 25.0, 75.0, 1.0)
++        self.assertAlmostEqual(after, 4.0 ** planning_scarcity.PLANNING_STEP_SHARE)
++
++    def test_the_rise_in_a_year_is_bounded(self):
++        after = planning_scarcity.multiple_after(2.0, 1.0, 1.0e6, 1.0)
++        self.assertAlmostEqual(after, 2.0 * planning_scarcity.PLANNING_MOST_RAISED_A_YEAR)
++
++    def test_nothing_delivered_at_all_rises_by_the_most_a_year_allows(self):
++        self.assertAlmostEqual(planning_scarcity.multiple_after(1.0, 0.0, 10.0, 1.0), planning_scarcity.PLANNING_MOST_RAISED_A_YEAR)
++
++    def test_the_multiple_never_passes_its_bound(self):
++        self.assertEqual(planning_scarcity.multiple_after(planning_scarcity.PLANNING_MOST_MULTIPLE, 0.0, 10.0, 1.0),
++                         planning_scarcity.PLANNING_MOST_MULTIPLE)
++
++    def test_once_nobody_goes_short_the_multiple_eases_part_of_the_way_back_to_one(self):
++        after = planning_scarcity.multiple_after(5.0, 40.0, 0.0, 1.0)
++        self.assertAlmostEqual(after, 1.0 + 4.0 * (1.0 - planning_scarcity.PLANNING_RELAX_SHARE))
++
++    def test_a_market_that_traded_nothing_and_left_nobody_short_eases_too(self):
++        self.assertLess(planning_scarcity.multiple_after(5.0, 0.0, 0.0, 1.0), 5.0)
++
++    def test_a_mix_that_spends_no_less_on_a_dearer_good_learns_nothing(self):
++        self.assertEqual(planning_scarcity.multiple_after(1.0, 25.0, 75.0, 0.0), 1.0)
++        self.assertEqual(planning_scarcity.multiple_after(1.0, 25.0, 75.0, -0.5), 1.0)
++
++    def test_a_more_elastic_mix_needs_a_smaller_rise(self):
++        self.assertLess(planning_scarcity.multiple_after(1.0, 25.0, 75.0, 2.0), planning_scarcity.multiple_after(1.0, 25.0, 75.0, 1.0))
++
++
++class Learnt(unittest.TestCase):
++    def test_each_short_goods_multiple_and_only_those_above_one(self):
++        learnt = planning_scarcity.learnt({"bronze_kg": 3.0, "cloth_kg": 1.0000001}, {"bronze_kg": 1.0, "steel_kg": 50.0, "cloth_kg": 9.0},
++                                          {"bronze_kg": 99.0}, [["bronze_kg", "steel_kg"], ["cloth_kg"]], 1.0)
++        self.assertEqual(sorted(learnt), ["bronze_kg"])
++        self.assertGreater(learnt["bronze_kg"], 3.0)
++
++    def test_a_good_of_no_need_is_dropped(self):
++        learnt = planning_scarcity.learnt({"silver_kg": 9.0}, {"silver_kg": 1.0}, {"silver_kg": 99.0}, [["bronze_kg"]], 1.0)
++        self.assertEqual(learnt, {})
++
++    def test_a_need_all_of_whose_goods_are_short_plans_its_least_short_good_at_its_price(self):
++        # frames a quarter served, walls not at all: frames stand at one and walls at the ratio of the two rises
++        learnt = planning_scarcity.learnt({}, {"frame_m3": 25.0}, {"frame_m3": 75.0, "wall_m3": 10.0}, [["frame_m3", "wall_m3"]], 1.0)
++        self.assertEqual(sorted(learnt), ["wall_m3"])
++        self.assertAlmostEqual(learnt["wall_m3"], planning_scarcity.PLANNING_MOST_RAISED_A_YEAR / 4.0 ** planning_scarcity.PLANNING_STEP_SHARE)
++
++    def test_nothing_is_learnt_under_the_search_rules(self):
++        self.assertEqual(planning_scarcity.nothing_learnt({"bronze_kg": 3.0}, {"bronze_kg": 1.0}, {"bronze_kg": 99.0}, [["bronze_kg", "steel_kg"]], 1.0), {})
++
++
++class AgainstTheNeedsLowest(unittest.TestCase):
++    def test_a_need_with_a_good_at_one_is_left_as_it_is(self):
++        multiples = {"bronze_kg": 9.0}
++        self.assertEqual(planning_scarcity.against_the_needs_lowest(multiples, [["bronze_kg", "steel_kg"]]), {"bronze_kg": 9.0})
++
++    def test_each_needs_goods_are_divided_by_its_lowest(self):
++        found = planning_scarcity.against_the_needs_lowest({"frame_m3": 2.0, "wall_m3": 8.0, "bronze_kg": 9.0}, [["frame_m3", "wall_m3"], ["bronze_kg", "steel_kg"]])
++        self.assertEqual(found, {"frame_m3": 1.0, "wall_m3": 4.0, "bronze_kg": 9.0})
++
++    def test_a_good_alone_in_its_need_stands_at_one(self):
++        self.assertEqual(planning_scarcity.against_the_needs_lowest({"salt_kg": 27.0}, [["salt_kg"]]), {"salt_kg": 1.0})
++
++
++class ByGood(unittest.TestCase):
++    def test_the_figures_of_a_goods_markets_summed(self):
++        figures = {"bronze_kg|north": 2.0, "bronze_kg|south": 3.0, "bread_kg|north": 7.0}
++        self.assertEqual(planning_scarcity.by_good(figures, "|"), {"bread_kg": 7.0, "bronze_kg": 5.0})
++
++
++class LearnAtTheClose(unittest.TestCase):
++    def record(self):
++        goods = GoodsRecord()
++        goods.volumes.hold_named(["bronze_kg|north", "bronze_kg|south", "silver_kg|north", "steel_kg|north"], [1.0, 1.0, 5.0, 80.0])
++        goods.unmet.hold_named(["bronze_kg|north", "silver_kg|north", "cart|north"], [198.0, 500.0, 40.0])
++        return types.SimpleNamespace(goods=goods, currency=types.SimpleNamespace(backing_good="silver_kg"))
++
++    def setup(self, rule_set):
++        needs = (types.SimpleNamespace(goods=(("bronze_kg", 1.0), ("steel_kg", 2.0))), types.SimpleNamespace(goods=(("silver_kg", 1.0),)))
++        return types.SimpleNamespace(rule_set=rule_set, basket=types.SimpleNamespace(needs=needs, substitution=2.0))
++
++    def test_the_clearing_rules_learn_the_short_goods_that_serve_a_need_and_leave_the_coin_metal_out(self):
++        record = self.record()
++        seen_by_views = record.goods.planning_scarcity
++        year_close.learn_planning_scarcity(self.setup("clearing"), record)
++        self.assertEqual(sorted(record.goods.planning_scarcity), ["bronze_kg"])     # a cart serves no need; silver is the coin metal
++        self.assertAlmostEqual(record.goods.planning_scarcity["bronze_kg"], planning_scarcity.PLANNING_MOST_RAISED_A_YEAR)
++        self.assertIs(record.goods.planning_scarcity, seen_by_views)      # the store a year's views hold is the one written
++
++    def test_the_search_rules_learn_nothing(self):
++        record = self.record()
++        year_close.learn_planning_scarcity(self.setup("search"), record)
++        self.assertEqual(record.goods.planning_scarcity, {})
++
++
++class Rules(unittest.TestCase):
++    def test_which_rule_each_set_runs(self):
++        self.assertIs(rule_sets.RULE_SETS["search"].planning_scarcity_learnt, planning_scarcity.nothing_learnt)
++        self.assertIs(rule_sets.RULE_SETS["clearing"].planning_scarcity_learnt, planning_scarcity.learnt)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/sim/tests/test_priced_need_kernel.py b/sim/tests/test_priced_need_kernel.py
+index f85843f8..77b0422e 100644
+--- a/sim/tests/test_priced_need_kernel.py
++++ b/sim/tests/test_priced_need_kernel.py
+@@ -76,6 +76,52 @@ class WrittenOutTests(unittest.TestCase):
+         compare(self, [every], {"a": 1.0, "b": 2.0})
+ 
+ 
++class ScarcityByNumberTests(unittest.TestCase):
++    def test_one_figure_per_good_number_and_one_for_a_good_that_carries_none(self):
++        numbers = priced_need_tables.GOODS
++        priced_needs.priced_needs_at(basket_of([NeedSpec("n", 0.0, 0.1, (("scarcity_test_a", 1.0), ("scarcity_test_b", 1.0)))]), {"scarcity_test_a": 1.0})
++        count = len(numbers.names)
++        figures = priced_need_tables.scarcity_by_number({"scarcity_test_b": 7.0, "never_numbered": 3.0}, count)
++        self.assertEqual(figures[numbers.number["scarcity_test_b"]], 7.0)
++        self.assertEqual(figures[numbers.number["scarcity_test_a"]], 1.0)
++        self.assertEqual(len(figures), count)
++
++    def test_no_multiples_give_ones(self):
++        self.assertEqual(priced_need_tables.scarcity_by_number(None, 3).tolist(), [1.0, 1.0, 1.0])
++
++
++class ScarcityTests(unittest.TestCase):
++    """A good reckoned at a multiple of its price when the mix is chosen: the kernel against the Python, written out."""
++    TOOLS = NeedSpec("implements", 0.0, 0.2, (("bronze", 1.0), ("steel", 2.0)))
++
++    def priced_both_ways(self, prices, multiples):
++        basket = basket_of([self.TOOLS])
++        expected = need_basket.priced_need(self.TOOLS, 1.0 - basket.substitution, prices.get, scarcity_of=lambda good: multiples.get(good, 1.0))
++        (got,) = list(priced_needs.priced_needs_at(basket, prices, scarcity=multiples))
++        self.assertEqual(got.goods, expected.goods)
++        self.assertEqual(got.price_index, expected.price_index)
++        return expected
++
++    def test_a_good_reckoned_at_ten_times_its_price_takes_a_tenth_of_the_weight_it_had(self):
++        plain = self.priced_both_ways({"bronze": 4.0, "steel": 4.0}, {})
++        scarce = self.priced_both_ways({"bronze": 4.0, "steel": 4.0}, {"bronze": 10.0})
++        weight = {good: share for good, _price, _effect, share in plain.goods}
++        scarce_weight = {good: share for good, _price, _effect, share in scarce.goods}
++        self.assertAlmostEqual(scarce_weight["bronze"] / scarce_weight["steel"], weight["bronze"] / weight["steel"] / 10.0)
++
++    def test_the_goods_keep_their_own_prices_and_the_index_is_what_the_mix_costs_at_them(self):
++        scarce = self.priced_both_ways({"bronze": 4.0, "steel": 4.0}, {"bronze": 10.0})
++        self.assertEqual([price for _good, price, _effect, _share in scarce.goods], [4.0, 4.0])
++        units_per_money = sum(share * effect / price for _good, price, effect, share in scarce.goods)
++        self.assertAlmostEqual(scarce.price_index, 1.0 / units_per_money)
++
++    def test_a_good_alone_in_its_need_is_priced_as_ever(self):
++        alone = NeedSpec("salt", 1.0, 0.01, (("salt", 1.0),))
++        plain = need_basket.priced_need(alone, -1.0, {"salt": 2.0}.get)
++        scarce = need_basket.priced_need(alone, -1.0, {"salt": 2.0}.get, scarcity_of=lambda good: 1000.0)
++        self.assertEqual((scarce.goods, scarce.price_index), (plain.goods, plain.price_index))
++
++
+ def random_needs(rng):
+     goods = ["g%d" % number for number in range(rng.randint(2, 9))]
+     specs = []
+diff --git a/sim/ui/kernel_signatures.py b/sim/ui/kernel_signatures.py
+index fc43b2cf..a310be47 100644
+--- a/sim/ui/kernel_signatures.py
++++ b/sim/ui/kernel_signatures.py
+@@ -130,7 +130,7 @@ def priced_need_signatures(types):
+     from sim.economy.api import GOOD_ROWS, NEED_ROWS, PricedGoodRows, PricedNeedRows
+     return {"sim.economy.priced_need_kernel.price_needs": [(
+         typeof(NEED_ROWS.new_table(PricedNeedRows, 1)), typeof(GOOD_ROWS.new_table(PricedGoodRows, 1)), types.Array(types.float64, 2, "C"),
+-        types.float64, types.boolean, types.Array(types.float64, 2, "C"))]}
++        types.float64, types.boolean, types.Array(types.float64, 2, "C"), types.Array(types.float64, 1, "C"))]}
+ 
+ 
+ def loan_signatures(types):
+diff --git a/sim/world/need_basket.py b/sim/world/need_basket.py
+index 155d61c7..375ef654 100644
+--- a/sim/world/need_basket.py
++++ b/sim/world/need_basket.py
+@@ -164,20 +164,23 @@ def need_prices(basket: Basket, price_of: Callable[[str], Optional[float]]) -> L
+ 
+ def priced_need(spec: NeedSpec, exponent: float, price_of: Callable[[str], Optional[float]],
+                 with_ceilings: bool = True, quality_reach: float = 0.0,
+-                mix_price_of: Optional[Callable[[str], Optional[float]]] = None) -> Optional[PricedNeed]:
++                mix_price_of: Optional[Callable[[str], Optional[float]]] = None,
++                scarcity_of: Optional[Callable[[str], float]] = None) -> Optional[PricedNeed]:
+     """One need priced, or None when none of its goods has a price. `exponent` is one minus the
+     substitution elasticity; a caller that never reads `ceilings` can leave them out. `quality_reach` (0 to 1)
+     is how far the buyer pays for quality: the mix weighs a good's quality factor to that power, while the
+     need units a good gives stay its effectiveness. At zero, or for a good with no factor, the mix is by cost
+     per need unit alone. `mix_price_of(good)` is the price the buyer chooses the mix on where that is not the
+-    price on offer (a good it gives no positive price for is weighed at its offered price): it moves the shares
+-    alone, and the goods' prices and the price index stay those of the offer."""
++    price on offer (a good it gives no positive price for is weighed at its offered price). `scarcity_of(good)`
++    (one where nothing is said) is how many times its price a buyer reckons a good at when choosing the mix,
++    because the market does not deliver all that is asked of it. Both move the mix alone: the goods' prices and
++    the price index stay what the chosen mix costs at the offer."""
+     quality = dict(spec.qualities)
+     rows = []
+     for good, effect in spec.goods:
+         price = price_of(good)
+         if price is not None and price > 0.0 and effect > 0.0:
+-            valued = effect * quality.get(good, 1.0) ** quality_reach
++            valued = effect * quality.get(good, 1.0) ** quality_reach / (1.0 if scarcity_of is None else scarcity_of(good))
+             mix_price = None if mix_price_of is None else mix_price_of(good)
+             if mix_price is None or not mix_price > 0.0:
+                 mix_price = price

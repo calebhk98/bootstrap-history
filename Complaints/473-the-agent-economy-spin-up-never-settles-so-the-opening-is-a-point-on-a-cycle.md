@@ -3101,8 +3101,9 @@ hours a worker, and buy wheat at several times the hours of wage a kilogram that
   against the unfilled bids. In one variant of the trial the poor tiles ate three quarters of their need while holding
   coin for this reason; over eight runs of the committed rules it costs the median member well under a hundredth of
   its food. The shelved rule that has households reckon a good they cannot get at a rising multiple of its price
-  (`tried/households_plan_at_a_scarcity_multiple.patch`) was re-applied on the local branch
-  `scarcity-multiple-on-clearing` and read on the trial over eight runs: no member passes, the median member ends an
+  (`tried/households_plan_at_a_scarcity_multiple.patch`) was re-applied
+  (`tried/households_plan_at_a_scarcity_multiple.reapplied_at_update_54.patch`, against commit 05cb1de4) and read on the
+  trial over eight runs: no member passes, the median member ends an
   eighth short of its food, and output and hired hours swing by tens of hundredths a year with plough teams the good
   that moves them. It is not merged and stays shelved, now on a reading where food was at stake.
 - Plough teams swing once, slowly. The herds open with no straw or salt in hand and in the first year make a
