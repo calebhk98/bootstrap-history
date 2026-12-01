@@ -718,8 +718,9 @@ go on.
 0. England's grain, before anything else in the data. England lives on Han millet (Update 52: the entry has no
    required node and outyields wheat several times an hour); with millet gated on the seed drill no grain is grown
    at all and a third of the food need goes unmet from the first year. Find why the wheat entries are not taken up
-   in England (`port_setup.allowed_entries` against the nodes it is granted: the ploughed entry needs
-   `cap_power_muscle`; then the crop choice, `port_crop_choice.py`, and the entries' climate classes), give England a
+   in England: it holds both (`port_setup.allowed_entries`; it is granted `cap_power_muscle`) and their capacity
+   stays at nothing with millet and without, so read the opening's crop choice (`port_crop_choice.py`), the
+   entries' climate classes and what the first years do with a grain no one opened growing. Then give England a
    grain it grew with sourced yields and hours (the wheat entry's basis is Columella's Italy; barley, oats and rye
    are not in the data), and only then set millet's `requires_node` (the Mexica and Norse baskets buy millet too:
    `simulator.py validate` lists them). Expect the whole economy to change: food becomes most of what a household

@@ -2916,9 +2916,11 @@ wage (the saved-rows replay; `all_prices` over `wage`) gives hours of work a uni
 - A trial that gates millet on the seed drill (the entry's own `requires_node`, which is written `null` lower in
   the entry; a key added above it is overridden) leaves England with no grain grown from the first year: a third of
   the food need goes unmet and the economy falls apart. `simulator.py validate` also reports that the Mexica and
-  the Norse baskets buy millet. So millet is standing in for grains the data do not have (barley, oats, rye) or
-  that England cannot run (the ploughed wheat entry needs a node it is not granted, and the hoed one was not
-  taken up). England's own grain has to work before millet can be confined to those who grew it.
+  the Norse baskets buy millet. So millet is standing in for grains the data do not have (barley, oats, rye). England
+  holds both wheat entries (it is granted the node the ploughed one needs) and runs neither: with millet they are
+  undercut, and in the trial without millet the opening still built no wheat capacity and the years did not grow
+  any. Why not is not yet traced. England's own grain has to work before millet can be confined to those who grew
+  it.
 - Noric steel costs about a quarter of what bar iron costs a kilogram, and counts double toward the implements
   need, so nearly all implements spending goes to it. Its recipe is a bloomery's, with ore at a few miner-hours a
   tonne; bar iron is dear in the run because its ore is short. The one sourced price (Update 51) sits between the
