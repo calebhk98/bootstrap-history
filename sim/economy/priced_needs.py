@@ -1,7 +1,7 @@
 """Baskets priced at tiles' prices in one kernel call (`priced_need_kernel.price_needs` over the tables of `priced_need_tables`), the answer
 kept as columns (`PricedBatch`) and read as `priced_need_list.PricedNeeds`; a `PricedNeed` object (`need_basket.need_prices` / `priced_need` at
 the same prices) is made only for a reader that wants objects."""
-from typing import List
+from typing import List, Optional
 
 import numpy
 
@@ -16,9 +16,9 @@ class PricedBatch:
     """A batch of requests answered, as columns over the priced goods only: need `position` has its goods in rows `start[position]` to
     `stop[position]` of `names`, `price`, `effect`, `share` and `ceiling` (Python lists, made once), and its figure in `index[position]`."""
 
-    def __init__(self, batch: NeedBatch, matrix: numpy.ndarray, quality_reach: float = 0.0) -> None:
+    def __init__(self, batch: NeedBatch, matrix: numpy.ndarray, quality_reach: float = 0.0, mix_matrix: Optional[numpy.ndarray] = None) -> None:
         needs, rows = batch.tables()
-        price_needs(needs, rows, matrix, quality_reach, batch.has_limits)
+        price_needs(needs, rows, matrix, quality_reach, batch.has_limits, matrix if mix_matrix is None else mix_matrix)
         self.batch = batch
         self.owners = batch.owners
         self.specs = batch.specs
@@ -51,11 +51,12 @@ class PricedBatch:
                           tuple(self.ceiling[first:end]) if with_ceilings else ())
 
 
-def priced_needs_at(basket: Basket, prices: dict, quality_reach: float = 0.0) -> PricedNeeds:
-    """The needs of `basket` that have a priced good at the prices (good -> price; a good absent has none), through the tables."""
+def priced_needs_at(basket: Basket, prices: dict, quality_reach: float = 0.0, mix_prices: Optional[dict] = None) -> PricedNeeds:
+    """The needs of `basket` that have a priced good at the prices (good -> price; a good absent has none), through the tables;
+    `mix_prices` (good -> price) are the prices the mix is chosen on, None for the prices themselves (need_mix_prices.py)."""
     batch = NeedBatch()
     batch.add(0, 1.0 - basket.substitution, basket.needs)
-    answer = PricedBatch(batch, price_matrix([prices]), quality_reach)
+    answer = PricedBatch(batch, price_matrix([prices]), quality_reach, None if mix_prices is None else price_matrix([mix_prices]))
     return PricedNeeds(answer, answer.positions_by_request()[0])
 
 

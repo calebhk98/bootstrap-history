@@ -6,6 +6,7 @@ import numpy
 
 from sim.compiled_tables.growth import reserve_rows
 
+from . import price_step, stock_supply
 from .ask_ceiling import AskAlternatives
 from .goods_table_group import name_ranks
 
@@ -15,9 +16,12 @@ PAIRS_PER_ROW = 12        # room reserved for pairs, per bid and offer row: a gu
 class ClearingContext:
     """The year's clearing: the records, the order tables (`orders`), the year arrays and the sellers' costs."""
 
-    def __init__(self, setup, record, view, orders, arrays, costs):
+    def __init__(self, setup, record, view, orders, arrays, costs, stock_floor=stock_supply.kept_under_the_carrying_value,
+                 untraded_quote_step=price_step.as_found):
         self.setup, self.record, self.view = setup, record, view
         self.orders, self.arrays, self.costs = orders, arrays, costs
+        self.stock_floor = stock_floor      # (the reservation a seller posted) -> the price under which its stock curve keeps every unit
+        self.untraded_quote_step = untraded_quote_step      # (an untraded market's quote, last year's price) -> the quote it remembers
         self._agent_ranks = self._tile_ranks = None
         self._rates = {}
         self._area_rates, self._area_rates_known = numpy.zeros(0), numpy.zeros(0, dtype=numpy.bool_)

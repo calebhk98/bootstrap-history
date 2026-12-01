@@ -163,19 +163,25 @@ def need_prices(basket: Basket, price_of: Callable[[str], Optional[float]]) -> L
 
 
 def priced_need(spec: NeedSpec, exponent: float, price_of: Callable[[str], Optional[float]],
-                with_ceilings: bool = True, quality_reach: float = 0.0) -> Optional[PricedNeed]:
+                with_ceilings: bool = True, quality_reach: float = 0.0,
+                mix_price_of: Optional[Callable[[str], Optional[float]]] = None) -> Optional[PricedNeed]:
     """One need priced, or None when none of its goods has a price. `exponent` is one minus the
     substitution elasticity; a caller that never reads `ceilings` can leave them out. `quality_reach` (0 to 1)
     is how far the buyer pays for quality: the mix weighs a good's quality factor to that power, while the
     need units a good gives stay its effectiveness. At zero, or for a good with no factor, the mix is by cost
-    per need unit alone."""
+    per need unit alone. `mix_price_of(good)` is the price the buyer chooses the mix on where that is not the
+    price on offer (a good it gives no positive price for is weighed at its offered price): it moves the shares
+    alone, and the goods' prices and the price index stay those of the offer."""
     quality = dict(spec.qualities)
     rows = []
     for good, effect in spec.goods:
         price = price_of(good)
         if price is not None and price > 0.0 and effect > 0.0:
             valued = effect * quality.get(good, 1.0) ** quality_reach
-            rows.append((good, price, effect, (price / valued) ** exponent))
+            mix_price = None if mix_price_of is None else mix_price_of(good)
+            if mix_price is None or not mix_price > 0.0:
+                mix_price = price
+            rows.append((good, price, effect, (mix_price / valued) ** exponent))
     if not rows:
         return None
     power = math.fsum(row[3] for row in rows)

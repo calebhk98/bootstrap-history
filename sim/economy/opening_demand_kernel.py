@@ -32,7 +32,8 @@ K_PURSE_TOLERANCE = 11
 K_GAP_SHARE = 12             # the most of the gap to a durable's wanted stock bought in a year
 K_GAP_WEAR_PACES = 13        # that share is at most this many times one over the good's life (infinite: no bound)
 K_KEEP_DURABLES = 14         # above nothing: all a household holds of a durable its flow uses is in use (durable_stock.stock_in_use)
-K_COUNT = 15
+K_STORE_GAP_SHARE = 15       # above nothing: the share of the gap to the store wanted that is bought in a year, with no band (households_store.store_spend)
+K_COUNT = 16
 
 # cohort floats
 CF_PEOPLE = 0
@@ -532,13 +533,24 @@ def _orders(c, cash, income, last_income, stationary, constants, cohort_floats, 
                 count = _add(partials[0], count, max(0.0, store_floats[s, SF_HELD] - in_use) * store_floats[s, SF_PRICE])
             held_value = _total(partials[0], count)
             wanted = _store_value_target(above_buffer, inflation, real_rate, constants)
-            if held_value < wanted * (1.0 - constants[K_BAND]):
-                spend = min(pot, wanted - held_value)
+            spend = _store_spend(held_value, wanted, pot, constants)
+            if spend > 0.0:
                 for s in range(s0, s1):
                     store_budget = spend * store_floats[s, SF_WEIGHT]
                     if store_budget > 0.0:
                         store_scratch[s, T_BUDGET] = store_budget
                         store_scratch[s, T_FLEX] = store_budget / store_floats[s, SF_PRICE]
+
+
+@njit
+def _store_spend(held_value, wanted, pot, constants):
+    """households_store.store_spend: the coin put into the store this year out of `pot`."""
+    gap_share = constants[K_STORE_GAP_SHARE]
+    if gap_share > 0.0:
+        return max(0.0, min(pot, gap_share * (wanted - held_value)))
+    if held_value >= wanted * (1.0 - constants[K_BAND]):
+        return 0.0
+    return max(0.0, min(pot, wanted - held_value))
 
 
 @njit

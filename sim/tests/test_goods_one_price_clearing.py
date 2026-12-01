@@ -7,10 +7,11 @@ import unittest
 
 from sim.economy import goods_market
 from sim.economy.fresh_supply import FreshCurve
-from sim.economy.goods_clear_one_price import (bid_top_at, clearing_price, pairing_of, price_moved_from, price_where_supply_meets,
+from sim.economy import price_step
+from sim.economy.goods_clear_one_price import (bid_top_at, clearing_price, pairing_of, price_moved_from, price_where_supply_meets, quote_moved,
                                                 supply_at, untraded_quote)
 from sim.economy.stock_supply import StockCurve
-from sim.economy.types import QUOTE_BEST_UNFILLED_BID, QUOTE_LOWEST_UNFILLED_ASK, Bid, Fill, Offer
+from sim.economy.types import QUOTE_BEST_UNFILLED_BID, QUOTE_LOWEST_UNFILLED_ASK, Bid, Fill, Offer, Quote
 
 
 def demand_at(price):
@@ -114,6 +115,14 @@ class BidTopAt(unittest.TestCase):
     def test_a_bid_that_ends_at_the_price_is_at_it(self):
         self.assertEqual(bid_top_at([topped_bid("edge:mint", 10.0)], 10.0), 10.0)
 
+    def test_a_bid_that_ends_a_hair_above_the_price_is_at_it(self):
+        # the search over posted offers can stop a hair under the step as well as a hair over it
+        self.assertEqual(bid_top_at([topped_bid("edge:mint", 10.0)], 10.0 * (1.0 - 1e-11)), 10.0)
+
+    def test_the_same_top_from_a_hair_either_side_of_it(self):
+        bids = [topped_bid("edge:mint", 10.0), topped_bid("household:a", 30.0)]
+        self.assertEqual(bid_top_at(bids, 10.0 * (1.0 - 1e-11)), bid_top_at(bids, 10.0 * (1.0 + 1e-11)))
+
     def test_none_where_every_bid_ends_well_away_from_the_price(self):
         self.assertIsNone(bid_top_at([topped_bid("edge:mint", 10.0), topped_bid("household:a", 30.0)], 12.0))
         self.assertIsNone(bid_top_at([Bid("household:a", "silver_kg", "area", "tile", 5.0, 0.0, 9.0, 0.0, 100.0)], 12.0))
@@ -133,6 +142,30 @@ class BidTopAt(unittest.TestCase):
         found = price_where_supply_meets(buyers.schedule.total_at, curve.supply_at, 1.0, 40.0)
         self.assertGreater(found, 10.0)
         self.assertEqual(bid_top_at(buyers.bids, found), 10.0)
+
+
+class QuoteMoved(unittest.TestCase):
+    def test_a_quote_many_times_last_years_price_is_held_to_the_years_move(self):
+        quote = quote_moved(Quote(QUOTE_BEST_UNFILLED_BID, 37.0), 0.8, price_step.within_a_years_move)
+        self.assertEqual(quote.kind, QUOTE_BEST_UNFILLED_BID)
+        self.assertAlmostEqual(quote.price, 0.8 * (1.0 + price_step.PRICE_MOVE_LIMIT_PER_YEAR))
+
+    def test_a_quote_far_under_last_years_price_is_held_too(self):
+        quote = quote_moved(Quote(QUOTE_LOWEST_UNFILLED_ASK, 0.01), 0.8, price_step.within_a_years_move)
+        self.assertAlmostEqual(quote.price, 0.8 / (1.0 + price_step.PRICE_MOVE_LIMIT_PER_YEAR))
+
+    def test_a_quote_inside_the_move_is_left(self):
+        quote = Quote(QUOTE_LOWEST_UNFILLED_ASK, 0.85)
+        self.assertEqual(quote_moved(quote, 0.8, price_step.within_a_years_move), quote)
+
+    def test_as_quoted_leaves_any_quote(self):
+        quote = Quote(QUOTE_BEST_UNFILLED_BID, 37.0)
+        self.assertEqual(quote_moved(quote, 0.8, price_step.as_found), quote)
+
+    def test_no_quote_stays_none_and_a_market_with_no_price_yet_takes_the_quote(self):
+        self.assertIsNone(quote_moved(None, 0.8, price_step.within_a_years_move))
+        quote = Quote(QUOTE_BEST_UNFILLED_BID, 37.0)
+        self.assertEqual(quote_moved(quote, None, price_step.within_a_years_move), quote)
 
 
 class UntradedQuote(unittest.TestCase):

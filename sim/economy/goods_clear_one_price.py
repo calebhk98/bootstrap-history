@@ -20,7 +20,7 @@ from .types import QUOTE_LOWEST_UNFILLED_ASK, Bid, Fill, Offer, Pairing, Quote
 PRICE_SOLVE_STEPS = 60      # a numerical bound: halvings of the bracket the clearing price is searched in
 LOWEST_SHARE_OF_BRACKET_TOP = 1e-9   # a numerical bound: the bracket goes no lower than this share of its top (a pile many times its
                                      # target puts the bottom at nothing, which has no logarithm)
-BID_TOP_RESOLUTION = 1e-9            # a numerical bound: a bid that ends within this share under the price the search found ends at it
+BID_TOP_RESOLUTION = 1e-9            # a numerical bound: a bid that ends within this share of the price the search found ends at it
 
 
 def supply_at(price: float, curves, posted: Sequence[Offer]) -> float:
@@ -90,10 +90,12 @@ def clearing_price(buyers, curves, posted: Sequence[Offer]) -> Optional[float]:
 
 
 def bid_top_at(bids: Sequence[Bid], price: float) -> Optional[float]:
-    """The most a funded bid pays (`maximum_price`) where that is `price` or a hair under it, the highest of them; None
+    """The most a funded bid pays (`maximum_price`) where that is within a hair of `price`, the highest of them; None
     where no bid ends there. The buyers' wants step down at a bid's top, and the search for the clearing price stops a
-    hair above such a step with the bid left out: the market clears at the top itself (`at_one_price`)."""
-    tops = [bid.maximum_price for bid in bids if bid.budget > 0.0 and price * (1.0 - BID_TOP_RESOLUTION) <= bid.maximum_price <= price]
+    hair to one side of such a step (above it with the bid left out, under it with the bid still in and more wanted
+    than is on offer): the market clears at the top itself (`at_one_price`), whichever side the search stopped on."""
+    lowest, highest = price * (1.0 - BID_TOP_RESOLUTION), price * (1.0 + BID_TOP_RESOLUTION)
+    tops = [bid.maximum_price for bid in bids if bid.budget > 0.0 and lowest <= bid.maximum_price <= highest]
     return max(tops) if tops else None
 
 
@@ -112,6 +114,16 @@ def untraded_quote(bids: Sequence[Bid], curves, posted: Sequence[Offer]) -> Opti
     return market_quote.no_trade_quote(bids, asks)
 
 
+def quote_moved(quote: Optional[Quote], last_price: Optional[float], step: Callable) -> Optional[Quote]:
+    """The quote a market that traded nothing remembers: `quote` with its price moved from last year's as `step` (the
+    found price, last year's) allows; None where it quotes nothing. A market whose only seller stopped would
+    otherwise remember its buyers' best bid, many times what the good last sold for."""
+    if quote is None:
+        return None
+    price = step(quote.price, last_price)
+    return quote if price == quote.price else Quote(quote.kind, price)
+
+
 def price_moved_from(last_price: Optional[float], curves, buyers) -> Optional[float]:
     """The price the year's move is measured from: last year's; in a market with none, the price its producers are
     content at (the mean over their curves, by the units each holds), else the price its buyers reckon the good at. None
@@ -128,7 +140,7 @@ def at_one_price(context, good: str, area: str, last_price, bids: list, offers: 
     """(the offers the market traded: each producer's as the units its supply curve lets go at the year's price, the
     rest as posted; the market's result at that one price, with who bought from whom)."""
     buyers = goods_market.Buyers(bids, last_price)
-    curves, posted = stock_supply.curves_and_posted(context.setup, context.record, context.view, good, offers)
+    curves, posted = stock_supply.curves_and_posted(context.setup, context.record, context.view, good, offers, context.stock_floor)
     found = clearing_price(buyers, curves, posted)
     price = price_step.within_a_years_move(found, price_moved_from(last_price, curves, buyers))
     if price is None or not price > 0.0:
@@ -141,7 +153,7 @@ def at_one_price(context, good: str, area: str, last_price, bids: list, offers: 
                                          at_a_bid_top=top is not None)
     if result.quantity > 0.0:
         return offers, dataclasses.replace(result, pairing=pairing_of(result.fills))
-    return offers, dataclasses.replace(result, quote=untraded_quote(buyers.bids, curves, posted))
+    return offers, dataclasses.replace(result, quote=quote_moved(untraded_quote(buyers.bids, curves, posted), last_price, context.untraded_quote_step))
 
 
 def clear_good_at_one_price(context, good: str, good_id: int) -> GoodClearing:

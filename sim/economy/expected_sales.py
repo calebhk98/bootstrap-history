@@ -5,12 +5,14 @@ from typing import Callable, Dict, Iterable, Mapping, Tuple
 SOLD_OUT_LEFT_SHARE = 1e-6
 
 
-def demand_seen(sold: float, left: float, own_capacity: float, market_capacity: float, market_unmet: float) -> float:
+def demand_seen(sold: float, left: float, own_capacity: float, market_capacity: float, market_unmet: float,
+                sold_out_share: float = SOLD_OUT_LEFT_SHARE) -> float:
     """Quantity a producer takes as the year's demand: what it sold, plus, when it sold out (stock left is a hair or
-    nothing), its share of everything buyers in its market wanted and did not get. Sellers share the unmet demand by
-    capacity (output a year the plant allows), not by what each happened to sell, so a seller that could not run
-    (an input was short) still sees the buyers it turned away."""
-    if market_unmet <= 0.0 or own_capacity <= 0.0 or market_capacity <= 0.0 or left > SOLD_OUT_LEFT_SHARE * sold:
+    nothing: no more than `sold_out_share` of what it sold), its share of everything buyers in its market wanted and
+    did not get. Sellers share the unmet demand by capacity (output a year the plant allows), not by what each
+    happened to sell, so a seller that could not run (an input was short) still sees the buyers it turned away. A
+    negative share means no seller counts as sold out, one that sold and holds nothing included."""
+    if sold_out_share < 0.0 or market_unmet <= 0.0 or own_capacity <= 0.0 or market_capacity <= 0.0 or left > sold_out_share * sold:
         return sold
     return sold + min(1.0, own_capacity / market_capacity) * market_unmet
 

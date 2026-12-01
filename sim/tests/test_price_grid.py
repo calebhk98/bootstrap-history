@@ -126,6 +126,24 @@ class UsualPrices(unittest.TestCase):
                 held += sum(1 for price in expected.values() if price is not None)
         self.assertGreater(held, 8)
 
+    def test_the_matrix_of_usual_prices_is_the_per_good_read_tile_by_good_with_nan_for_none(self):
+        _setup, record, view, _ledger, area_map = economy_of(3)
+        for number, good in enumerate(GOODS):
+            if number % 2 == 0:
+                record.memory.usual_prices[good + KEY_SEPARATOR + area_map.area_of(good, TILES[0])] = 1.5 + number
+        matrix = view.usual_price_matrix(TILES, GOODS)
+        self.assertEqual(matrix.shape, (len(TILES), len(GOODS)))
+        held = 0
+        for row, tile in enumerate(TILES):
+            for column, good in enumerate(GOODS):
+                expected = view.usual_price(good, view.area_of(good, tile))
+                if expected is None:
+                    self.assertTrue(math.isnan(matrix[row, column]))
+                else:
+                    held += 1
+                    self.assertEqual(matrix[row, column], expected)
+        self.assertGreater(held, 0)
+
     def test_a_usual_price_written_after_it_was_read_is_seen(self):
         _setup, record, view, _ledger, area_map = economy_of(5)
         key = GOODS[0] + KEY_SEPARATOR + area_map.area_of(GOODS[0], TILES[0])

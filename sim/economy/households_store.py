@@ -6,6 +6,7 @@ from typing import Dict, List, Mapping, Optional, Tuple
 
 from sim.constants import declare
 
+from . import durable_stock
 from .household_time_preference import HOUSEHOLD_TIME_PREFERENCE
 from .inventory import holding_reservation
 from .priced_need_list import priced_needs_of
@@ -46,6 +47,43 @@ STORE_LIQUIDATION_RESERVATION_SHARE = declare(
     why="A household short of cash for its food sells part of its store at a discount, as pawned plate "
         "fetched less than its worth. The discount is an assumption; pawnbrokers' margins would bound it.")
 STORE_PRIORITY = 2          # after the need tiers (floors, then surplus)
+
+
+def the_gap_beyond_a_band() -> Optional[float]:
+    """The share of the gap between the store a holder has and the store it wants that it closes in a year: none named.
+    It trades nothing while it holds within the band of what it wants and the whole gap once outside it."""
+    return None
+
+
+def a_share_of_the_gap() -> Optional[float]:
+    """The share of the gap between the store a holder has and the store it wants that it closes in a year: the share
+    of the gap to a durable's wanted stock a household closes (`durable_stock.DURABLE_GAP_CLOSED_SHARE`), with no band.
+    A band then the whole gap makes a holder's buying a switch: nothing for years, then in one year all of it, which
+    takes that much coin out of circulation at once where the store is the coin metal."""
+    return float(durable_stock.DURABLE_GAP_CLOSED_SHARE)
+
+
+def store_spend(held_value: float, target: float, pot: float, gap_share: Optional[float] = None) -> float:
+    """The coin a holder puts into its store this year, out of `pot`: with a `gap_share`, that share of what it holds
+    short of its target; with none, the whole shortfall once it holds less than the target less the band, else
+    nothing."""
+    if gap_share is None:
+        return 0.0 if held_value >= target * (1.0 - STORE_REBALANCE_BAND) else max(0.0, min(pot, target - held_value))
+    return max(0.0, min(pot, gap_share * (target - held_value)))
+
+
+def store_excess_offered(held_value: float, target: float, gap_share: Optional[float] = None) -> float:
+    """The value of its store a holder offers for sale this year: with a `gap_share`, that share of what it holds
+    beyond its target; with none, all it holds beyond the target plus the band."""
+    if gap_share is None:
+        return max(0.0, held_value - target * (1.0 + STORE_REBALANCE_BAND))
+    return gap_share * max(0.0, held_value - target)
+
+
+def _gap_share_of(view) -> Optional[float]:
+    """The store's gap share under the rule set of the view's setup (the default set where the view has none)."""
+    from . import rule_sets      # the rule sets import this module for the two rules above
+    return rule_sets.of(getattr(view, "setup", None)).store_gap_share()
 
 
 def _can_be_stored(spec: GoodSpec) -> bool:
@@ -156,9 +194,9 @@ def store_bids(cohort, view, specs, basket, weights, prices, held, wealth_above_
         return [], 0.0
     held_value = math.fsum(held[good] * prices[good] for good in weights)
     target = store_value_target(wealth_above_buffer, cohort.expected_inflation, real_rate)
-    if held_value >= target * (1.0 - STORE_REBALANCE_BAND):
+    spend = store_spend(held_value, target, pot, _gap_share_of(view))
+    if spend <= 0.0:
         return [], 0.0
-    spend = min(pot, target - held_value)
     bids = []
     for good, weight in weights.items():
         budget = spend * weight
@@ -182,7 +220,7 @@ def store_offers(cohort, view, specs, weights, prices, held, wealth_above_buffer
     if rate is None:
         return []
     target = store_value_target(wealth_above_buffer, cohort.expected_inflation, real_rate)
-    excess = max(0.0, held_value - target * (1.0 + STORE_REBALANCE_BAND))
+    excess = store_excess_offered(held_value, target, _gap_share_of(view))
     shortfall = max(0.0, floor_cost - cash)
     offers = []
     for good in sorted(weights):

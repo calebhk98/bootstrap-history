@@ -61,6 +61,20 @@ def hectare_bid(buyer: AgentId, good: GoodId, area: AreaId, tile: TileId, earnin
                maximum_price=worth)
 
 
+def hectare_bid_at_its_worth(buyer: AgentId, good: GoodId, area: AreaId, tile: TileId, earning: float, going_price: Optional[float],
+                             rate: float, hectares: float, cash: float) -> Optional[Bid]:
+    """A bid for ground whose top is its capitalised earning, whether or not that beats the going price: for the
+    hectares its hands can work, within its cash. A market that trades at one price fills the bid where that price is
+    at or under its top, so a going price a hair above its worth one year and a hair below the next does not switch
+    the whole bid off and on (`hectare_bid` bids for everything or nothing on last year's price). None for ground that
+    earns nothing, or with no hands or no cash."""
+    worth = titles_value.hectare_value(earning, rate)
+    if worth <= 0.0 or hectares <= 0.0 or cash <= 0.0:
+        return None
+    reckoned_at = min(going_price, worth) if going_price and going_price > 0.0 else worth
+    return Bid(buyer, good, area, tile, 0.0, hectares, reckoned_at, 0.0, min(cash, hectares * worth), 1, maximum_price=worth)
+
+
 def take_up(record, receiver: AgentId, tile_id: TileId, hectares: float, arable_hectares: float) -> float:
     """Cleared ground the receiver holds becomes its title: new arable land on the tile (titles_ground.add_ground),
     not a share of anyone's. Returns the hectares added."""

@@ -11,11 +11,12 @@ QUICK_TOPIC = True
 
 import dataclasses
 import random
+import types
 import unittest
 
 from sim.book import Book
 from sim.book_types import GoodsMove
-from sim.economy import households, households_orders_pack
+from sim.economy import households, households_orders_pack, households_store
 from sim.economy.goods_order_book import GoodsOrderBook
 from sim.economy.goods_order_tables import HOUSEHOLD
 from sim.economy.market_tables import MarketTables
@@ -69,7 +70,7 @@ def reference(cohort, basket, priced, view, cash, income, grown, smooth_rise):
     return households.goods_orders(cohort, view, cash, income, basket, SPECS, priced, smooth_rise=smooth_rise, shared_store={}, grown_units=grown)
 
 
-def kernel(cohorts, baskets, priceds, view, cashes, incomes, grown, smooth_rise):
+def kernel(cohorts, baskets, priceds, view, cashes, incomes, grown, smooth_rise, **rules):
     entries = [(cohort, basket, priced, cash, income, units) for cohort, basket, priced, cash, income, units
                in zip(cohorts, baskets, priceds, cashes, incomes, grown)]
     """The cohorts' orders with the bids read back from the rows the kernel wrote."""
@@ -80,7 +81,7 @@ def kernel(cohorts, baskets, priceds, view, cashes, incomes, grown, smooth_rise)
     orders = GoodsOrderBook(book, MarketTables())
     made, rows, planned = households_orders_pack.kernel_orders(
         view, SPECS, entries, smooth_rise, lambda cohort: (cohort.tile, cohort.hired_work_per_person),
-        lambda cohort: stores.setdefault((cohort.tile, cohort.hired_work_per_person), {}), orders)
+        lambda cohort: stores.setdefault((cohort.tile, cohort.hired_work_per_person), {}), orders, **rules)
     if rows is not None:
         orders.append_bids(*rows, HOUSEHOLD)
     bids = orders.bids_of(range(orders.bid_count()))
@@ -147,6 +148,31 @@ class CohortOrdersAgreeTests(unittest.TestCase):
         self.assertGreater(with_store, 5, "the store bids are exercised")
         self.assertGreater(with_funds, 20, "the savings offers are exercised")
         self.assertGreater(with_offers, 0, "the store's offers are exercised")
+
+    def test_kernel_and_old_path_agree_where_the_store_is_closed_by_a_share_of_its_gap(self):
+        rng = random.Random(9)
+        share = households_store.a_share_of_the_gap()
+        compared = with_store = 0
+        for _case in range(40):
+            basket, view, cohorts = year_world(rng)
+            view.setup = types.SimpleNamespace(rule_set="clearing")       # the old path reads the store's rule from the view's setup
+            stores.clear()
+            units = random_units(rng, cohorts, basket)
+            priceds = [households.need_prices(basket, view, cohort.tile) for cohort in cohorts]
+            cashes = [cohort.last_year_income * rng.uniform(0.3, 2.5) for cohort in cohorts]
+            incomes = [cohort.last_year_income * rng.uniform(0.5, 1.5) for cohort in cohorts]
+            got, _planned = kernel(cohorts, [basket] * len(cohorts), priceds, view, cashes, incomes, [units[cohort.agent_id] for cohort in cohorts],
+                                   True, store_gap_share=share)
+            for cohort, priced, cash, income in zip(cohorts, priceds, cashes, incomes):
+                grown = units[cohort.agent_id]
+                expected = reference(cohort, basket, priced, view, cash, income, grown, True)
+                if not is_stable(cohort, basket, priced, view, cash, income, grown, True, expected):
+                    continue
+                same_orders(self, got[cohort.agent_id], expected)
+                compared += 1
+                with_store += any(bid.floor_quantity == 0.0 and bid.priority == 2 for bid in expected.bids)
+        self.assertGreater(compared, 40)
+        self.assertGreater(with_store, 5, "the store bids are exercised")
 
     def test_a_cohort_without_people_orders_nothing(self):
         rng = random.Random(3)

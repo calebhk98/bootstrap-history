@@ -7,9 +7,10 @@ import unittest
 
 from sim.economy import merchants
 from sim.economy import rule_sets
-from sim.economy.merchant_stuck_stock import (all_cash, by_the_hours_the_stocks_need, by_the_plans_share, carriage_set_aside,
-                                              cash_less_carriage, crewed_share_by_tile, hours_needed_by_stock, kept_whole,
-                                              part_it_cannot_carry)
+from sim.economy.merchant_stuck_stock import (all_cash, all_the_cargo_sized, by_the_hours_the_stocks_need, by_the_plans_share,
+                                              carriage_set_aside, cash_less_carriage, crewed_share_by_tile, hours_left_for_new_cargo,
+                                              hours_needed_by_stock, kept_whole, left_unbid, part_it_cannot_carry, spread_over_the_turn,
+                                              stock_kept_apart_from_cargo, stock_kept_counts_as_cargo, with_unbid, within_the_crew_hired)
 from sim.tests.test_economy_merchants import CARRIAGE_PER_UNIT, SPECS, View, merchant, world
 
 
@@ -92,6 +93,70 @@ class HoursNeededByStock(unittest.TestCase):
         self.assertEqual(hours_needed_by_stock({SALT_A: 8.0, FISH_A: 3.0}, routes, {"salt": 1.0, "fish": 1.0}, self.per_tonne), {})
 
 
+class HoursLeftForNewCargo(unittest.TestCase):
+    def test_the_hours_hired_less_what_the_stocks_kept_for_routes_need(self):
+        needed = {SALT_A: {"carter|a": 20.0}, FISH_A: {"carter|a": 10.0, "sailor|a": 4.0}}
+        left = hours_left_for_new_cargo({"carter|a": 50.0, "sailor|a": 4.0, "carter|c": 7.0}, needed, {SALT_A: 1.0, FISH_A: 0.5})
+        self.assertEqual(left, {"carter|a": 25.0, "sailor|a": 2.0, "carter|c": 7.0})
+
+    def test_never_below_nothing_and_a_stock_with_no_share_named_is_kept_whole(self):
+        left = hours_left_for_new_cargo({"carter|a": 5.0}, {SALT_A: {"carter|a": 20.0}}, {})
+        self.assertEqual(left, {"carter|a": 0.0})
+
+    def test_with_no_plan_to_hire_for_there_is_no_figure(self):
+        self.assertIsNone(hours_left_for_new_cargo(None, {SALT_A: {"carter|a": 20.0}}, {SALT_A: 1.0}))
+
+
+class CargoTheCrewCarries(unittest.TestCase):
+    ROWS = [{"carter|a": 30.0}, {"carter|a": 10.0, "sailor|a": 6.0}, {"carter|c": 5.0}, {}]
+
+    def test_under_the_search_rules_all_the_cargo_sized_is_bid_for(self):
+        shares = all_the_cargo_sized(3, lambda: self.fail("the hours are not read"), lambda: self.fail("the hours are not read"))
+        self.assertEqual(shares, [1.0, 1.0, 1.0])
+
+    def test_with_no_plan_to_hire_for_yet_all_of_it_is_bid_for(self):
+        self.assertEqual(within_the_crew_hired(4, lambda: self.fail("the hours are not read"), lambda: None), [1.0, 1.0, 1.0, 1.0])
+
+    def test_hours_left_that_cover_the_cargo_leave_it_whole(self):
+        shares = within_the_crew_hired(4, lambda: self.ROWS, lambda: {"carter|a": 40.0, "sailor|a": 6.0, "carter|c": 9.0})
+        self.assertEqual(shares, [1.0, 1.0, 1.0, 1.0])
+
+    def test_a_key_short_of_hours_cuts_every_row_that_needs_it_by_the_share_left(self):
+        shares = within_the_crew_hired(4, lambda: self.ROWS, lambda: {"carter|a": 10.0, "sailor|a": 6.0, "carter|c": 9.0})
+        self.assertEqual(shares, [0.25, 0.25, 1.0, 1.0])
+
+    def test_the_scarcest_key_of_a_rows_haul_sets_its_share(self):
+        shares = within_the_crew_hired(4, lambda: self.ROWS, lambda: {"carter|a": 20.0, "sailor|a": 0.6, "carter|c": 9.0})
+        self.assertAlmostEqual(shares[0], 0.5)
+        self.assertAlmostEqual(shares[1], 0.1)
+
+    def test_a_key_none_was_hired_of_bids_for_none_of_the_cargo_that_needs_it(self):
+        shares = within_the_crew_hired(4, lambda: self.ROWS, lambda: {"carter|a": 40.0, "sailor|a": 6.0})
+        self.assertEqual(shares, [1.0, 1.0, 0.0, 1.0])
+
+
+class LeftUnbid(unittest.TestCase):
+    def test_the_hours_and_the_carriage_money_of_the_cargo_cut_by_crew_key(self):
+        rows = [{"carter|a": 30.0}, {"carter|a": 10.0, "sailor|a": 30.0}, {"carter|c": 5.0}]
+        hours, money = left_unbid(rows, [0.5, 0.25, 1.0], [12.0, 8.0, 3.0])
+        self.assertEqual(hours, {"carter|a": 15.0 + 7.5, "sailor|a": 22.5})
+        self.assertAlmostEqual(money["carter|a"], 6.0 + 6.0 * 10.0 / 40.0)
+        self.assertAlmostEqual(money["sailor|a"], 6.0 * 30.0 / 40.0)
+
+    def test_cargo_bid_for_whole_leaves_nothing(self):
+        self.assertEqual(left_unbid([{"carter|a": 30.0}], [1.0], [12.0]), ({}, {}))
+
+
+class WithUnbid(unittest.TestCase):
+    def test_the_unbid_figures_are_added_key_by_key(self):
+        self.assertEqual(with_unbid({"carter|a": 4.0, "sailor|a": 1.0}, {"carter|a": 6.0, "carter|c": 2.0}),
+                         {"carter|a": 10.0, "sailor|a": 1.0, "carter|c": 2.0})
+
+    def test_with_nothing_unbid_the_figures_come_back_as_they_are(self):
+        wanted = {"carter|a": 4.0}
+        self.assertIs(with_unbid(wanted, {}), wanted)
+
+
 ROOM = 1e9      # more room at the destinations than any stock here
 
 
@@ -124,11 +189,55 @@ class StockOfferedWhereItStands(unittest.TestCase):
 class CashForNewCargo(unittest.TestCase):
     def test_under_the_search_rules_all_the_cash_buys(self):
         self.assertEqual(all_cash(100.0, 30.0), 100.0)
+        self.assertEqual(all_cash(100.0, 30.0, 500.0), 100.0)
 
     def test_the_carriage_set_aside_is_taken_off_and_never_below_nothing(self):
         self.assertEqual(cash_less_carriage(100.0, 30.0), 70.0)
         self.assertEqual(cash_less_carriage(100.0, 130.0), 0.0)
         self.assertEqual(cash_less_carriage(100.0, 0.0), 100.0)
+        self.assertEqual(cash_less_carriage(100.0, 30.0, 500.0), 70.0)
+
+
+class SpreadOverTheTurn(unittest.TestCase):
+    def test_a_merchant_holding_only_coin_lays_out_half_of_it(self):
+        self.assertEqual(spread_over_the_turn(100.0, 0.0, 0.0), 50.0)
+
+    def test_a_merchant_with_as_much_cargo_as_coin_lays_out_all_its_coin(self):
+        self.assertEqual(spread_over_the_turn(50.0, 0.0, 50.0), 50.0)
+
+    def test_a_merchant_with_more_cargo_than_coin_lays_out_no_more_than_its_coin(self):
+        self.assertEqual(spread_over_the_turn(20.0, 0.0, 80.0), 20.0)
+
+    def test_the_carriage_set_aside_still_comes_off_the_coin(self):
+        self.assertEqual(spread_over_the_turn(20.0, 5.0, 80.0), 15.0)
+        self.assertEqual(spread_over_the_turn(100.0, 70.0, 0.0), 30.0)
+        self.assertEqual(spread_over_the_turn(10.0, 30.0, 0.0), 0.0)
+
+    def test_cargo_with_no_value_to_read_counts_for_nothing(self):
+        self.assertEqual(spread_over_the_turn(100.0, 0.0, -5.0), 50.0)
+
+    def laid_out_over_years(self, coin, cargo, years, rule):
+        """A merchant whose cargo sells the year after it is bought, for what it paid: what it lays out each year."""
+        laid_out = []
+        for _year in range(years):
+            spent = rule(coin, 0.0, cargo)
+            laid_out.append(spent)
+            coin, cargo = coin - spent + cargo, spent
+        return laid_out
+
+    def test_a_merchant_that_starts_with_all_its_capital_in_coin_lays_out_the_same_every_year(self):
+        self.assertEqual(self.laid_out_over_years(100.0, 0.0, 5, spread_over_the_turn), [50.0, 50.0, 50.0, 50.0, 50.0])
+
+    def test_spending_all_its_coin_it_lays_out_everything_one_year_and_nothing_the_next(self):
+        self.assertEqual(self.laid_out_over_years(100.0, 0.0, 4, cash_less_carriage), [100.0, 0.0, 100.0, 0.0])
+
+    def test_uneven_pools_of_coin_and_cargo_even_out(self):
+        laid_out = self.laid_out_over_years(80.0, 20.0, 4, spread_over_the_turn)
+        self.assertEqual(laid_out, [50.0, 50.0, 50.0, 50.0])
+
+    def test_which_rule_each_set_runs(self):
+        self.assertIs(rule_sets.RULE_SETS["search"].merchant_cash_for_new_cargo, all_cash)
+        self.assertIs(rule_sets.RULE_SETS["clearing"].merchant_cash_for_new_cargo, spread_over_the_turn)
 
 
 class CarriageSetAside(unittest.TestCase):
@@ -150,7 +259,8 @@ def ordered(cash, held, shares=None, clearing=False, price_a=2.0, price_b=5.0, *
     who.expected_prices = {("salt", area_a["salt"]): price_a, ("salt", area_b["salt"]): price_b}
     who.expected_volumes = {("salt", area_b["salt"]): 100.0}
     rules = dict(stock_offered_where_it_stands=part_it_cannot_carry, cash_for_new_cargo=cash_less_carriage) if clearing else {}
-    return merchants.orders(who, View({}), carriage, area_map, cash, held, SPECS, 0.0, crewed_share_by_tile=shares, **rules, **crew)
+    rules.update(crew)
+    return merchants.orders(who, View({}), carriage, area_map, cash, held, SPECS, 0.0, crewed_share_by_tile=shares, **rules)
 
 
 def bid_for(orders):
@@ -182,6 +292,15 @@ class OrdersWithTheCrewReckonedInHours(unittest.TestCase):
                          crew_hours_per_tonne=two_hours_a_tonne, crew_hours_hired={"carter|a": 5.0})
         self.assertAlmostEqual(offered(orders), 7.5)
         self.assertEqual(bid_for(orders), 0.0)
+
+    def test_a_merchant_with_cargo_standing_where_it_sells_lays_out_more_of_its_coin(self):
+        only_coin = ordered(40.0, {}, clearing=True, cash_for_new_cargo=spread_over_the_turn)
+        with_cargo = ordered(40.0, {("salt", "b"): 8.0}, clearing=True, cash_for_new_cargo=spread_over_the_turn)       # worth as much as its coin
+        self.assertAlmostEqual(sum(bid.budget for bid in with_cargo.bids), 2.0 * sum(bid.budget for bid in only_coin.bids))
+
+    def test_the_search_rules_bid_for_all_the_cargo_sized_and_the_clearing_rules_for_what_the_crew_carries(self):
+        self.assertIs(rule_sets.RULE_SETS["search"].merchant_cargo_the_crew_carries, all_the_cargo_sized)
+        self.assertIs(rule_sets.RULE_SETS["clearing"].merchant_cargo_the_crew_carries, within_the_crew_hired)
 
     def test_the_search_rules_take_the_plans_share_and_the_clearing_rules_the_hours(self):
         self.assertIs(rule_sets.RULE_SETS["search"].merchant_crewed_share_of_stocks, by_the_plans_share)
@@ -264,5 +383,81 @@ class OrdersBuyWithTheCashLeftAfterCarriage(unittest.TestCase):
         self.assertEqual(ordered(5.0, self.HELD, shares={"a": 1.0}, clearing=True).bids, ())
 
 
+def ordered_with_crew(cash, hours_hired, rule=within_the_crew_hired):
+    """(the merchant, its orders) on the two-tile world with nothing held: salt at two a unit on `a` sells at five on `b`, a tonne a unit,
+    two carter hours a tonne; `hours_hired` is what it hired this year by crew key (None: it has no plan yet)."""
+    carriage, area_map, area_a, area_b = world()
+    who = merchant()
+    who.expected_prices = {("salt", area_a["salt"]): 2.0, ("salt", area_b["salt"]): 5.0}
+    who.expected_volumes = {("salt", area_b["salt"]): 100.0}
+    orders = merchants.orders(who, View({}), carriage, area_map, cash, {}, SPECS, 0.0, cargo_the_crew_carries=rule,
+                              crew_hours_per_tonne=two_hours_a_tonne, crew_hours_hired=hours_hired)
+    return who, orders
+
+
+class OrdersWithinTheCrewHired(unittest.TestCase):
+    def test_with_no_plan_yet_it_bids_for_all_it_sized_and_leaves_nothing_unbid(self):
+        who, orders = ordered_with_crew(30.0, None)
+        unlimited = bid_for(orders)
+        self.assertGreater(unlimited, 5.0)
+        self.assertEqual((who.crew_hours_unbid, who.crew_money_unbid), ({}, {}))
+
+    def test_it_bids_for_the_cargo_its_hired_hours_carry_and_keeps_the_rest_for_the_plan(self):
+        _who, unlimited = ordered_with_crew(30.0, None)
+        sized = bid_for(unlimited)
+        who, orders = ordered_with_crew(30.0, {"carter|a": 10.0})
+        self.assertAlmostEqual(bid_for(orders), 5.0)
+        self.assertAlmostEqual(who.crew_hours_unbid["carter|a"], (sized - 5.0) * 2.0)
+        self.assertAlmostEqual(who.crew_money_unbid["carter|a"], (sized - 5.0) * CARRIAGE_PER_UNIT)
+        self.assertEqual(who.routes[("salt", "a")][0][:2], ("b", who.routes[("salt", "a")][0][1]))
+
+    def test_with_a_plan_and_no_crew_hired_it_bids_for_nothing_and_wants_the_hours_next_year(self):
+        _who, unlimited = ordered_with_crew(30.0, None)
+        who, orders = ordered_with_crew(30.0, {})
+        self.assertEqual(orders.bids, ())
+        self.assertAlmostEqual(who.crew_hours_unbid["carter|a"], bid_for(unlimited) * 2.0)
+
+    def test_hours_enough_for_the_cargo_change_nothing(self):
+        _who, unlimited = ordered_with_crew(30.0, None)
+        who, orders = ordered_with_crew(30.0, {"carter|a": 1000.0})
+        self.assertEqual(bid_for(orders), bid_for(unlimited))
+        self.assertEqual(who.crew_hours_unbid, {})
+
+    def test_under_the_search_rule_the_hours_hired_do_not_hold_the_cargo(self):
+        _who, unlimited = ordered_with_crew(30.0, None)
+        who, orders = ordered_with_crew(30.0, {"carter|a": 10.0}, rule=all_the_cargo_sized)
+        self.assertEqual(bid_for(orders), bid_for(unlimited))
+        self.assertEqual(who.crew_hours_unbid, {})
+
+
+class StockKeptAndNewCargo(unittest.TestCase):
+    """Ten units of salt stand on `a` for the haul to `b`, whose market has room for thirty units of the merchant's."""
+    HELD = {("salt", "a"): 10.0}
+
+    def test_what_each_rule_says_and_which_set_runs_it(self):
+        self.assertFalse(stock_kept_apart_from_cargo())
+        self.assertTrue(stock_kept_counts_as_cargo())
+        self.assertIs(rule_sets.RULE_SETS["search"].merchant_stock_kept_counts_as_cargo, stock_kept_apart_from_cargo)
+        self.assertIs(rule_sets.RULE_SETS["clearing"].merchant_stock_kept_counts_as_cargo, stock_kept_counts_as_cargo)
+
+    def test_kept_apart_the_stock_takes_none_of_the_room_new_cargo_is_sized_in(self):
+        orders = ordered(1000.0, self.HELD, shares={"a": 1.0}, clearing=True)
+        self.assertAlmostEqual(bid_for(orders), 30.0)
+
+    def test_counted_as_cargo_the_stock_kept_takes_its_part_of_the_room(self):
+        orders = ordered(1000.0, self.HELD, shares={"a": 1.0}, clearing=True, stock_kept_counts_as_cargo=True)
+        self.assertAlmostEqual(bid_for(orders), 20.0)
+
+    def test_kept_apart_a_part_on_offer_stops_all_buying_of_the_good_there(self):
+        orders = ordered(1000.0, self.HELD, shares={"a": 0.5}, clearing=True)
+        self.assertEqual(bid_for(orders), 0.0)
+
+    def test_counted_as_cargo_the_merchant_buys_what_the_room_still_takes_beside_the_part_it_keeps(self):
+        orders = ordered(1000.0, self.HELD, shares={"a": 0.5}, clearing=True, stock_kept_counts_as_cargo=True)
+        self.assertAlmostEqual(offered(orders), 5.0)
+        self.assertAlmostEqual(bid_for(orders), 25.0)
+
+
 if __name__ == "__main__":
     unittest.main()
+

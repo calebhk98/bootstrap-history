@@ -16,7 +16,7 @@ from .opening_demand_kernel import (K_BAND, K_CASH_SHARE, K_CUT, K_DRAWDOWN, K_F
                                     RF_SHARE, RI_GOOD, RI_UNIT, SF_LIFE, SF_PRICE, SF_WEIGHT, V_FLOORS, V_PIDX, V_SFLOORS, V_STOTALS, V_TOTALS, W_AFF,
                                     W_BUDGET, W_CAP, W_CEIL, W_COUNT, W_FLEX, W_FLOOR, W_ON, W_QTY, W_SHARE, _add, _affordable, _gap_share, _need_units, _purchase_toward_stock,
                                     _resting_purse, _store_value_target, _total)
-from .opening_demand_kernel import flexible_budget_left, store_pot, RF_EFFECT, RF_LIMIT, RF_QUALITY, _remix as _remix_unlimited
+from .opening_demand_kernel import flexible_budget_left, store_pot, RF_EFFECT, RF_LIMIT, RF_QUALITY, _remix as _remix_unlimited, _store_spend
 from .satiated_demand import is_satiated
 from .priced_need_kernel import limit_shares, price_ceilings, units_per_money
 
@@ -358,8 +358,8 @@ def _cohort(c, smooth_rise, constants, cohort_floats, cohort_ints, template_ints
         cohort_out[c, CA_ABOVE_BUFFER] = above_buffer
         cohort_out[c, CA_REAL_RATE] = real_rate
         wanted = _store_value_target(above_buffer, inflation, real_rate, constants)
-        if pot > 0.0 and held_value < wanted * (1.0 - constants[K_BAND]):
-            spend = min(pot, wanted - held_value)
+        spend = _store_spend(held_value, wanted, pot, constants) if pot > 0.0 else 0.0
+        if spend > 0.0:
             count = 0
             for s in range(s0, s1):
                 store_budget = spend * store_floats[s, SF_WEIGHT]

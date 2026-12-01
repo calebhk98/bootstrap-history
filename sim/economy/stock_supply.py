@@ -10,7 +10,7 @@ stock are what it expected sells at the price it expected. A good that cannot be
 `fresh_supply.FreshCurve`."""
 import math
 from dataclasses import dataclass
-from typing import List, Sequence, Tuple
+from typing import Callable, List, Sequence, Tuple
 
 from sim.constants import declare
 
@@ -80,11 +80,27 @@ def content_price(expected_price: float, posted_reservation: float, carrying_val
     return expected_price * max(0.0, posted_reservation) / carrying_value
 
 
-def curves_and_posted(setup, record, view, good: str, offers: Sequence[Offer]) -> Tuple[list, List[Offer]]:
+def kept_under_the_carrying_value(posted_reservation: float) -> float:
+    """The price under which a seller keeps every unit it holds: the reservation it posted, what a unit carried to next
+    year is worth at the price it expects."""
+    return max(0.0, posted_reservation)
+
+
+def let_go_down_its_curve(_posted_reservation: float) -> float:
+    """No price under which a seller keeps every unit: its curve alone says what it keeps at a price. The price a
+    seller expects is last year's moved part-way to the year's, which one holding several targets of stock cannot
+    count on for the units beyond its target; held to it, the price of a glut falls only as fast as that expectation
+    wears down while the price of a shortage rises by the curve's whole slope in a year."""
+    return 0.0
+
+
+def curves_and_posted(setup, record, view, good: str, offers: Sequence[Offer],
+                      floor_of: Callable[[float], float] = kept_under_the_carrying_value) -> Tuple[list, List[Offer]]:
     """(the producers' supply curves for `good`, the offers that stay as posted). A producer's curve is a `StockCurve`
     where a unit can be carried a year and it expects sales to hold a stock against, a `FreshCurve` where a unit cannot be
     carried. Posted as they are: other sellers' offers, and a producer's where it has no expected price for the good or
-    (for a good that keeps) no expected sales. The order of the sellers is kept within each list."""
+    (for a good that keeps) no expected sales. The order of the sellers is kept within each list. `floor_of` gives the
+    price under which a stock curve keeps every unit from the reservation its seller posted (the rule set's)."""
     spoilage = setup.specs[good].spoilage_per_year if good in setup.specs else 0.0
     curves: List[StockCurve] = []
     posted: List[Offer] = []
@@ -106,5 +122,5 @@ def curves_and_posted(setup, record, view, good: str, offers: Sequence[Offer]) -
         if target <= 0.0 or content <= 0.0:
             posted.append(offer)
             continue
-        curves.append(StockCurve(offer, target, content, max(0.0, offer.reservation_price)))
+        curves.append(StockCurve(offer, target, content, floor_of(offer.reservation_price)))
     return curves, posted

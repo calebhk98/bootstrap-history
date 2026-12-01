@@ -120,12 +120,15 @@ def price_ceilings(first, last, prices, effects, priced, ceiling):
 
 
 @njit
-def price_needs(needs, rows, price_matrix, quality_reach, with_limits):
+def price_needs(needs, rows, price_matrix, quality_reach, with_limits, mix_matrix):
     """Every need priced: `need_basket.priced_need` for each need row, at the offered prices of its tile (`price_matrix[tile, good]`, NaN
     for none). Writes `price` and `priced` (a good with a positive price that gives need units), `share`, `ceiling` at the good rows and
     `need_priced` and `price_index` at the need rows. `quality_reach` (0 to 1) is how far the buyer pays for quality; `with_limits` says
-    whether any good has a share limit (else the search is skipped)."""
+    whether any good has a share limit (else the search is skipped). `mix_matrix`, the shape of `price_matrix`, holds the prices the mix
+    is chosen on (`priced_need`'s `mix_price_of`): a good with no positive one there is weighed at its offered price, and the price
+    matrix itself chooses the mix on the offer."""
     row_count = rows.row_count[0]
+    mix_price = np.zeros(row_count)
     units = np.zeros(row_count)
     fixed_value = np.zeros(row_count)
     fixed_flag = np.zeros(row_count)
@@ -140,7 +143,9 @@ def price_needs(needs, rows, price_matrix, quality_reach, with_limits):
             rows.price[row] = price
             rows.priced[row] = 1 if (price > 0.0 and rows.effect[row] > 0.0) else 0
             valued[row] = rows.effect[row] * rows.quality[row] ** quality_reach
-        if mix_shares(first, last, rows.price, rows.effect, valued, needs.exponent[need], rows.priced, rows.share, partials) == 0:
+            chosen_on = mix_matrix[needs.tile[need], rows.good[row]]
+            mix_price[row] = chosen_on if chosen_on > 0.0 else price
+        if mix_shares(first, last, mix_price, rows.effect, valued, needs.exponent[need], rows.priced, rows.share, partials) == 0:
             continue
         per_money = units_per_money(first, last, rows.price, rows.effect, rows.priced, rows.share, partials)
         if with_limits:

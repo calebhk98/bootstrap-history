@@ -11,9 +11,12 @@ import numpy as np
 
 from sim.labour.api import clear_labour_at_one_wage, clear_labour_by_search
 
-from . import (basket_counted, close_pack, coin_cost, durable_stock, goods_clear_one_price, goods_good_clear, goods_respend_year, input_orders_after_hiring, labour_demand,
-               making_cost_alone, merchant_stuck_stock, merchant_volume_news, merchant_wage_loans, opening_issuer_coin, outside_option_step, plot_hours_value,
-               rate_step, servant_hours_counted, spin_up_coin, spin_up_migration, spin_up_seats, spin_up_stop, spin_up_trim, spin_up_valued, unkept_goods)
+from . import (basket_counted, close_pack, coin_cost, durable_stock, goods_clear_one_price, goods_good_clear, goods_respend_year, households_store,
+               input_orders_after_hiring, labour_demand, land_bid,
+               making_cost_alone, merchant_expectations, merchant_route_shares, merchant_stuck_stock, merchant_volume_news, merchant_wage_loans, need_mix_prices, opening_issuer_coin,
+               outside_option_step, plot_hours_value, price_step,
+               rate_step, servant_hours_counted, spin_up_coin, spin_up_migration, spin_up_seats, spin_up_stop, spin_up_trim, spin_up_valued, stock_supply,
+               unkept_goods)
 from .setup import DEFAULT_RULE_SET as SEARCH
 
 CLEARING = "clearing"
@@ -34,8 +37,13 @@ class RuleSet:
     input_orders_after_hiring: Callable   # (setup, record, view, the year's plans, the ledger): the plans' input orders re-sized once the hours are hired
     rate_remembered: Callable       # (the rate remembered, None for none; the rate the year's lending cleared at) -> the rate the economy remembers
     merchant_stock_offered_where_it_stands: Callable   # (units of a stock held for a route, the share of its tile's carriage plan that is crewed, the room at its destinations) -> units offered where they stand
-    merchant_cash_for_new_cargo: Callable   # (a merchant's cash, the coin carrying the stock it keeps for routes will cost) -> the cash that buys new cargo
+    merchant_cash_for_new_cargo: Callable   # (a merchant's cash, the coin carrying the stock it keeps for routes will cost, what it expects to sell the stock it holds for) -> the cash that buys new cargo
     merchant_crewed_share_of_stocks: Callable   # (the stocks a merchant holds for routes, the share of its carriage plan crewed by tile, () -> the crew hours each stock needs by crew key, the hours it hired by crew key) -> the share of each stock its crew can carry (merchant_stuck_stock.py)
+    merchant_cargo_the_crew_carries: Callable   # (the number of rows of cargo a merchant sized, () -> the crew hours each row needs by crew key, () -> the hours of its hired crew still free by crew key) -> the share of each row it bids for (merchant_stuck_stock.py)
+    merchant_expectation_speed: Callable   # () -> the share of the gap between what a merchant expected and what the year showed that it closes (merchant_expectations.py)
+    merchant_cargo_by_route: Callable   # (the candidate rows' destination and source slots, outlays and gains over outlay, the coin for cargo, the slots' volumes, stock held and commitments, the three market shares, the gain at which a route is filled) -> the units bid for on each row (merchant_route_shares.py)
+    merchant_stock_kept_counts_as_cargo: Callable   # () -> whether the stock a merchant keeps for a route takes up the room of the markets it is bound for when new cargo is sized, a part of it on offer stopping no buying (merchant_stuck_stock.py)
+    ground_bid: Callable            # (buyer, good, area, tile, what a hectare earns a year, the going price, the capitalising rate, hectares its hands can work, its cash) -> its bid for cleared ground, or None (land_bid.py)
     merchant_wage_loan: Callable    # (the loan a merchant wants for its carriers' wages, its capital, its debt) -> the loan it asks for (None: none)
     memory_making_costs: Callable   # (setup, record) -> {good: what it costs to make}, as the market memory reads it in a year a market traded nothing
     memory_cost_of_costless: Callable   # (a market's remembered price, None for none) -> what its memory plans from where its good has no making cost (None: nothing)
@@ -55,6 +63,10 @@ class RuleSet:
     spin_up_first_stage_years: Callable # (the first stage's declared bound in years) -> the most years the stage runs (spin_up_stop.py)
     spin_up_seats: Callable             # (the year's schools, whether the economy is settling, working people by labour area, the (trade, area) of each labour market) -> the schools the labour core trains through (spin_up_seats.py)
     spin_up_valued: Callable            # (the year's prices by good, quantities made, quantities producers hold) -> what the settle check reads changes in output and stock from beside the opening-price values (None: those alone; spin_up_valued.py)
+    store_gap_share: Callable           # () -> the share of the gap between the store of wealth a holder has and the one it wants that it closes in a year (None: the whole gap, once beyond a band; households_store.py)
+    need_mix_on_usual_prices: Callable  # () -> whether a household chooses the mix of goods within a need on what each has usually cost, where not on the prices on offer (need_mix_prices.py)
+    untraded_quote_step: Callable       # (the quote of a market that traded nothing, last year's price) -> the price the quote is remembered at (price_step.py)
+    stock_floor_price: Callable         # (the reservation a seller posted for its stock) -> the price under which its supply curve keeps every unit (stock_supply.py)
     spin_up_coin_wear: Callable         # (coin's declared wear share, whether the economy is settling, the coin stock, coin the mint struck this year net of melting) -> the share of each holding that wears this year (spin_up_coin.py)
 
 
@@ -100,6 +112,11 @@ RULE_SETS: Dict[str, RuleSet] = {
                     merchant_stock_offered_where_it_stands=merchant_stuck_stock.kept_whole,
                     merchant_cash_for_new_cargo=merchant_stuck_stock.all_cash,
                     merchant_crewed_share_of_stocks=merchant_stuck_stock.by_the_plans_share,
+                    merchant_cargo_the_crew_carries=merchant_stuck_stock.all_the_cargo_sized,
+                    merchant_cargo_by_route=merchant_route_shares.best_first,
+                    ground_bid=land_bid.hectare_bid,
+                    merchant_stock_kept_counts_as_cargo=merchant_stuck_stock.stock_kept_apart_from_cargo,
+                    merchant_expectation_speed=merchant_expectations.as_a_merchant_sees_its_markets,
                     merchant_wage_loan=merchant_wage_loans.as_wanted,
                     memory_making_costs=making_cost_alone.of_every_good,
                     memory_cost_of_costless=making_cost_alone.no_cost,
@@ -116,7 +133,11 @@ RULE_SETS: Dict[str, RuleSet] = {
                     spin_up_first_stage_years=spin_up_stop.the_declared_bound,
                     spin_up_seats=spin_up_seats.by_masters,
                     spin_up_valued=spin_up_valued.at_the_opening_prices,
-                    spin_up_coin_wear=spin_up_coin.as_declared),
+                    untraded_quote_step=price_step.as_found,
+                    stock_floor_price=stock_supply.kept_under_the_carrying_value,
+                    spin_up_coin_wear=spin_up_coin.as_declared,
+                    need_mix_on_usual_prices=need_mix_prices.chosen_on_the_offered_prices,
+                    store_gap_share=households_store.the_gap_beyond_a_band),
     CLEARING: RuleSet(sales_the_plan_holds_to=hold_to_stock_alone,
                       expected_sales_after_close=unkept_goods.expected_sales_by_takings_where_unkept,
                       producer_labour_bids=schedule_bids_with_coin_cost, labour_clearing=clear_labour_at_one_wage,
@@ -126,8 +147,13 @@ RULE_SETS: Dict[str, RuleSet] = {
                       input_orders_after_hiring=input_orders_after_hiring.resize_to_hired_hours,
                       rate_remembered=rate_step.toward_the_cleared_rate,
                       merchant_stock_offered_where_it_stands=merchant_stuck_stock.part_it_cannot_carry,
-                      merchant_cash_for_new_cargo=merchant_stuck_stock.cash_less_carriage,
+                      merchant_cash_for_new_cargo=merchant_stuck_stock.spread_over_the_turn,
                       merchant_crewed_share_of_stocks=merchant_stuck_stock.by_the_hours_the_stocks_need,
+                      merchant_cargo_the_crew_carries=merchant_stuck_stock.within_the_crew_hired,
+                      merchant_cargo_by_route=merchant_route_shares.by_what_each_pays,
+                      ground_bid=land_bid.hectare_bid_at_its_worth,
+                      merchant_stock_kept_counts_as_cargo=merchant_stuck_stock.stock_kept_counts_as_cargo,
+                      merchant_expectation_speed=merchant_expectations.as_producers_move_theirs,
                       merchant_wage_loan=merchant_wage_loans.within_leverage,
                       memory_making_costs=making_cost_alone.of_goods_made_alone,
                       memory_cost_of_costless=making_cost_alone.the_price_it_had,
@@ -144,7 +170,11 @@ RULE_SETS: Dict[str, RuleSet] = {
                       spin_up_first_stage_years=spin_up_stop.long_enough_to_rest,
                       spin_up_seats=spin_up_seats.open_while_settling,
                       spin_up_valued=spin_up_valued.at_the_years_prices,
-                      spin_up_coin_wear=spin_up_coin.no_more_than_struck_while_settling),
+                      untraded_quote_step=price_step.within_a_years_move,
+                      stock_floor_price=stock_supply.kept_under_the_carrying_value,
+                      spin_up_coin_wear=spin_up_coin.no_more_than_struck_while_settling,
+                      need_mix_on_usual_prices=need_mix_prices.chosen_on_the_usual_prices,
+                      store_gap_share=households_store.a_share_of_the_gap),
 }
 
 

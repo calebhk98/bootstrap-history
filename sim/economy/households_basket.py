@@ -8,6 +8,7 @@ from typing import List
 
 from sim.world.need_basket import Basket
 
+from . import need_mix_prices
 from .priced_need_list import PricedNeeds
 from .priced_need_prime import TILE_BASKET_KEY
 from .priced_needs import priced_needs_at
@@ -19,10 +20,11 @@ from .types import TileId
 
 def need_prices(basket: Basket, view: MarketView, tile: TileId) -> PricedNeeds:
     """Each need that has a priced good on this tile (the kernel's `need_basket.need_prices` at the
-    tile's market prices). A pass that prices many cohorts shares the result by basket (`BidMemory.priced`)."""
-    goods = {good for spec in basket.needs for good, _effect in spec.goods}
-    prices = offered_prices_for(view, tile, sorted(goods))
-    return priced_needs_at(basket, prices)
+    tile's market prices, the mix chosen on the prices the view's rule set names: need_mix_prices.py).
+    A pass that prices many cohorts shares the result by basket (`BidMemory.priced`)."""
+    goods = sorted({good for spec in basket.needs for good, _effect in spec.goods})
+    prices = offered_prices_for(view, tile, goods)
+    return priced_needs_at(basket, prices, mix_prices=need_mix_prices.prices_for(view, tile, goods))
 
 
 def tile_need_prices(setup, view: MarketView, tile: TileId) -> PricedNeeds:

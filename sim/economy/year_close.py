@@ -118,7 +118,7 @@ def close_agents(setup, record, view, ledger: YearLedger, area_map, carriage, ar
     anchors = {(good, area.area_id): area.anchor_tile for good in area_map.goods() for area in area_map.areas(good)}
     news = merchants_news.YearNews(prices, volumes, anchors)
     interest_rate = own_rate(view, money)
-    merchants.learn_year(record.memory.tables, news, carriage)
+    merchants.learn_year(record.memory.tables, news, carriage, rule_sets.of(setup).merchant_expectation_speed())
     merchants.remember_stretches(record.merchants)
     for transfer in merchants.close_all(record.memory.tables, record.book, area_map, money, interest_rate):
         paid = ownership.spread(record, (transfer,), cohorts_by_tile)

@@ -87,6 +87,8 @@ class Merchant:
     routes: Dict[Tuple[GoodId, TileId], Tuple[merchants_legs.Leg, ...]] = field(default_factory=dict)   # (good, source tile) -> legs (destination tile, area, weight): what it holds there is shared over them by weight
     carriage_hours_wanted: Optional[Dict[str, float]] = None   # crew hours its shipments needed last year, by (trade, source tile) market key: this year's bid for carriers; None until it has shipped
     carriage_money_wanted: Dict[str, float] = field(default_factory=dict)   # the carriage money those hours stand for, by the same key: the most an hour is worth to it
+    crew_hours_unbid: Dict[str, float] = field(default_factory=dict)   # crew hours of the cargo it sized this year and did not bid for, by crew key (merchant_stuck_stock): set by `orders`, added to the plan and emptied by the dispatch
+    crew_money_unbid: Dict[str, float] = field(default_factory=dict)   # the carriage money those hours stand for, by the same key
     carrier_wear: Dict[str, float] = field(default_factory=dict)   # carrier units its shipments wore last year, by good (carriage_wear): this year's bid for carriers
     carrier_fleet_wanted: Dict[str, float] = field(default_factory=dict)   # wear a year its routes' stock called for last year, less what it hired, by carrier good (carriage_fleet): the fleet it bids to hold
     in_transit: List[merchants_transit.Shipment] = field(default_factory=list)   # hauls still on the road (their goods wait in the transit account)
@@ -478,10 +480,10 @@ def dispatch(merchant: Merchant, carriage: CarriageTable,
     return Dispatch(tuple(moves), within_purse(transfers, cash), wanted, worth, fleet_wanted, tuple(dues_paid))
 
 
-def learn_year(tables: MarketTables, news: merchants_news.YearNews, carriage: CarriageTable) -> None:
+def learn_year(tables: MarketTables, news: merchants_news.YearNews, carriage: CarriageTable, speed: float = MERCHANT_EXPECTATION_SPEED) -> None:
     """Move every merchant of the record whose market numbering is `tables` toward the year's prices and volumes, in one kernel step
-    over the merchant table (the settlement, `close_all`, follows)."""
-    merchant_year.learn_year(merchant_table.MerchantTable.of(tables), news, carriage, MERCHANT_EXPECTATION_SPEED)
+    over the merchant table (the settlement, `close_all`, follows); `speed` is the share of the gap closed (merchant_expectations.py)."""
+    merchant_year.learn_year(merchant_table.MerchantTable.of(tables), news, carriage, speed)
 
 
 def remember_stretches(merchants_by_id: Mapping[AgentId, Merchant]) -> None:

@@ -130,7 +130,7 @@ def priced_need_signatures(types):
     from sim.economy.api import GOOD_ROWS, NEED_ROWS, PricedGoodRows, PricedNeedRows
     return {"sim.economy.priced_need_kernel.price_needs": [(
         typeof(NEED_ROWS.new_table(PricedNeedRows, 1)), typeof(GOOD_ROWS.new_table(PricedGoodRows, 1)), types.Array(types.float64, 2, "C"),
-        types.float64, types.boolean)]}
+        types.float64, types.boolean, types.Array(types.float64, 2, "C"))]}
 
 
 def loan_signatures(types):

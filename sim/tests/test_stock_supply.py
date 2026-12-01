@@ -5,7 +5,8 @@ QUICK_TOPIC = True
 import math
 import unittest
 
-from sim.economy.stock_supply import STOCK_PRICE_SLOPE, StockCurve, content_price
+from sim.economy.stock_supply import (STOCK_PRICE_SLOPE, StockCurve, content_price, kept_under_the_carrying_value,
+                                      let_go_down_its_curve)
 from sim.economy.types import Offer
 
 HELD = 10.0
@@ -95,6 +96,24 @@ class StockCurveOffer(unittest.TestCase):
         offer = curve.offer_at(curve.highest_price * 3.0)
         self.assertAlmostEqual(offer.reservation_price, curve.highest_price)
         self.assertAlmostEqual(offer.quantity, HELD)
+
+
+class FloorRules(unittest.TestCase):
+    def test_kept_under_the_carrying_value_is_the_reservation_posted(self):
+        self.assertEqual(kept_under_the_carrying_value(9.0), 9.0)
+        self.assertEqual(kept_under_the_carrying_value(-1.0), 0.0)
+
+    def test_let_go_down_its_curve_names_no_floor(self):
+        self.assertEqual(let_go_down_its_curve(9.0), 0.0)
+
+    def test_a_pile_three_targets_deep_asks_less_down_its_curve_than_held_to_the_carrying_value(self):
+        offer = Offer("producer:a", "thread_kg", "area", "tile", 30.0, 9.0)
+        held = StockCurve(offer, 10.0, 10.0, kept_under_the_carrying_value(offer.reservation_price))
+        down = StockCurve(offer, 10.0, 10.0, let_go_down_its_curve(offer.reservation_price))
+        self.assertEqual(held.lowest_price, 9.0)
+        self.assertAlmostEqual(down.lowest_price, 10.0 * math.exp(STOCK_PRICE_SLOPE * (1.0 - 3.0)))
+        self.assertEqual(held.supply_at(8.0), 0.0)
+        self.assertGreater(down.supply_at(8.0), 0.0)
 
 
 class ContentPrice(unittest.TestCase):

@@ -9,6 +9,7 @@ its pass's baskets up front asks `price_asked` for all of them (`cohort_prime.pr
 The answers equal the one-need-at-a-time path (`need_basket.priced_need`) bit for bit (`test_priced_need_kernel.py`)."""
 from typing import Dict, List, Optional
 
+from . import need_mix_prices
 from .priced_need_list import PricedNeeds
 from .priced_need_tables import GOODS, NeedBatch
 from .priced_needs import PricedBatch
@@ -42,7 +43,10 @@ def price_asked(view, reads: dict, pending: List[tuple]) -> bool:
     matrix = None if matrix_of is None else matrix_of(tiles, GOODS.names)
     if matrix is None:
         return False
-    answer = PricedBatch(batch, matrix)
+    mix_matrix = need_mix_prices.matrix_for(view, tiles, GOODS.names)
+    if mix_matrix is need_mix_prices.NO_MATRIX:
+        return False
+    answer = PricedBatch(batch, matrix, mix_matrix=mix_matrix)
     for (tile, key, _basket), positions in zip(pending, answer.positions_by_request()):
         reads[("need_prices", tile, key)] = PricedNeeds(answer, positions)
     return True

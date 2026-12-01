@@ -51,7 +51,8 @@ def cohort_orders(setup, record, view, ledger, order_book, own_options=None) -> 
     made, bid_rows, planned = households_orders_pack.kernel_orders(
         view, setup.specs, entries, smooth_rise, lambda cohort: memory.key(record, cohort), lambda cohort: memory.stores(record, cohort),
         order_book, durable_gap_wear_paces=rule_sets.of(setup).durable_gap_wear_paces(),
-        durables_kept_while_used=rule_sets.of(setup).durables_kept_while_used())
+        durables_kept_while_used=rule_sets.of(setup).durables_kept_while_used(),
+        store_gap_share=rule_sets.of(setup).store_gap_share())
     made.update(plain)
     rows = OrderRows(order_book, HOUSEHOLD)
     ground, margins = land_bid_year.ground_of(setup, record) if own_options else None, {}      # the ground goods and sellers, and the best crop margin by tile, are the same for every cohort
@@ -131,5 +132,8 @@ def merchant_orders(setup, record, view, area_map, carriage, order_book, ledger=
                          stock_offered_where_it_stands=rules.merchant_stock_offered_where_it_stands,
                          cash_for_new_cargo=rules.merchant_cash_for_new_cargo,
                          crewed_share_of_stocks=rules.merchant_crewed_share_of_stocks,
+                         cargo_the_crew_carries=rules.merchant_cargo_the_crew_carries,
+                         cargo_by_route=rules.merchant_cargo_by_route,
+                         stock_kept_counts_as_cargo=rules.merchant_stock_kept_counts_as_cargo(),
                          crew_hours_per_tonne=None if crew is None else crew.hours_per_tonne, crew_hours_hired=hours_hired)
     rows.write()

@@ -68,7 +68,7 @@ def constants_array_for_clearing() -> np.ndarray:
     constants = constants_array()
     constants[K_EXPECT] = EXPECTATION_SHARE_MOVED_UNDER_CLEARING
     constants[K_ASK_STEP] = 0.0
-    constants[K_SOLD_OUT] = -1.0      # stock left is never under a negative share of sales: no producer counts as sold out
+    constants[K_SOLD_OUT] = -1.0      # a negative share: no producer counts as sold out (expected_sales.demand_seen)
     constants[K_WORKING_WEIGHT] = 1.0
     constants[K_WORKING_SHARE] = CAPACITY_SHARE_MOVED_PER_YEAR
     constants[K_COIN_ON_WORKING] = 1.0

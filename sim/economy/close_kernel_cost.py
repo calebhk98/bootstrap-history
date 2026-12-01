@@ -114,7 +114,7 @@ def queued_holding_value(reservation, stock, yearly_sales, rate, spoilage):
 @njit
 def demand_seen(sold, left, own_capacity, market_capacity, market_unmet, sold_out_share):
     """expected_sales.demand_seen."""
-    if market_unmet <= 0.0 or own_capacity <= 0.0 or market_capacity <= 0.0 or left > sold_out_share * sold:
+    if sold_out_share < 0.0 or market_unmet <= 0.0 or own_capacity <= 0.0 or market_capacity <= 0.0 or left > sold_out_share * sold:
         return sold
     return sold + min(1.0, own_capacity / market_capacity) * market_unmet
 

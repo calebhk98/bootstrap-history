@@ -243,5 +243,45 @@ class YearWiringTests(unittest.TestCase):
         self.assertEqual(orders.funds_offers, ())
 
 
+class BidAtItsWorth(unittest.TestCase):
+    """A hectare that earns one a year is worth ten at the rate; four hectares are within the actor's hands."""
+
+    def bid(self, going_price, cash=1000.0, hectares=4.0, earning=1.0):
+        return land_bid.hectare_bid_at_its_worth(BUYER, GROUND, AREA, TILE, earning, going_price, RATE, hectares, cash)
+
+    def test_the_most_it_pays_is_the_hectares_worth_and_it_bids_for_all_its_hands_can_work(self):
+        bid = self.bid(5.0)
+        self.assertAlmostEqual(bid.maximum_price, 10.0)
+        self.assertEqual((bid.flexible_quantity, bid.floor_quantity, bid.reference_price), (4.0, 0.0, 5.0))
+        self.assertAlmostEqual(bid.budget, 40.0)
+
+    def test_a_going_price_above_its_worth_does_not_silence_the_bid(self):
+        self.assertIsNone(land_bid.hectare_bid(BUYER, GROUND, AREA, TILE, 1.0, 12.0, RATE, 4.0, 1000.0))
+        bid = self.bid(12.0)
+        self.assertAlmostEqual(bid.maximum_price, 10.0)
+        self.assertEqual(bid.flexible_quantity, 4.0)
+        self.assertAlmostEqual(bid.reference_price, 10.0)
+
+    def test_a_small_change_in_the_going_price_about_its_worth_leaves_the_bid_as_it_was(self):
+        under, over = self.bid(9.99), self.bid(10.01)
+        self.assertEqual((under.flexible_quantity, under.maximum_price, under.budget), (over.flexible_quantity, over.maximum_price, over.budget))
+
+    def test_no_more_than_its_cash_is_set_aside(self):
+        self.assertAlmostEqual(self.bid(5.0, cash=25.0).budget, 25.0)
+
+    def test_with_no_going_price_the_bid_is_reckoned_at_its_worth(self):
+        self.assertAlmostEqual(self.bid(None).reference_price, 10.0)
+
+    def test_ground_that_earns_nothing_no_hands_or_no_cash_bids_for_nothing(self):
+        self.assertIsNone(self.bid(5.0, earning=0.0))
+        self.assertIsNone(self.bid(5.0, hectares=0.0))
+        self.assertIsNone(self.bid(5.0, cash=0.0))
+
+    def test_which_rule_each_set_runs(self):
+        from sim.economy import rule_sets
+        self.assertIs(rule_sets.RULE_SETS["search"].ground_bid, land_bid.hectare_bid)
+        self.assertIs(rule_sets.RULE_SETS["clearing"].ground_bid, land_bid.hectare_bid_at_its_worth)
+
+
 if __name__ == "__main__":
     unittest.main()

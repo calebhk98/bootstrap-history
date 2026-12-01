@@ -2,7 +2,7 @@
 from sim.geography.api import flow_ledger
 from sim.unit_conversions import KILOGRAMS_PER_TONNE
 
-from . import carried_book, carriage_fleet_book, carriage_wear_batch, carriage_hours, carriage_wear, merchants, merchants_transit, route_dues
+from . import carried_book, carriage_fleet_book, carriage_wear_batch, carriage_hours, carriage_wear, merchant_stuck_stock, merchants, merchants_transit, route_dues
 from .cohort_reads import poorest_by_tile, populated_tiles
 from .market_memory import market_key
 from .inventory import held_stock
@@ -56,9 +56,10 @@ def dispatch_merchants(setup, record, carriage, ledger: YearLedger, area_map) ->
     for row, entry in enumerate(entries):
         merchant = entry.merchant
         if not entry.dispatching:
-            if crew is not None:
-                merchant.carriage_hours_wanted = {}     # nothing shipped: no carriers to bid for next year
-                merchant.carriage_money_wanted = {}
+            if crew is not None:      # nothing shipped: the carriers to bid for next year are those of the cargo it left unbid, if any
+                merchant.carriage_hours_wanted = dict(merchant.crew_hours_unbid)
+                merchant.carriage_money_wanted = dict(merchant.crew_money_unbid)
+                merchant.crew_hours_unbid, merchant.crew_money_unbid = {}, {}
             if wear is not None:     # its fleet's wanted size stands: it may ship again
                 merchant.carrier_wear = {}
                 shipping.append(merchant.agent_id)
@@ -69,8 +70,9 @@ def dispatch_merchants(setup, record, carriage, ledger: YearLedger, area_map) ->
         dues_paid.extend(done.dues)
         moves.extend(done.moves)
         if crew is not None:
-            merchant.carriage_hours_wanted = done.crew_hours_wanted
-            merchant.carriage_money_wanted = done.crew_money_wanted
+            merchant.carriage_hours_wanted = merchant_stuck_stock.with_unbid(done.crew_hours_wanted, merchant.crew_hours_unbid)
+            merchant.carriage_money_wanted = merchant_stuck_stock.with_unbid(done.crew_money_wanted, merchant.crew_money_unbid)
+            merchant.crew_hours_unbid, merchant.crew_money_unbid = {}, {}
         if wear is not None:
             merchant.carrier_wear = answer.worn_of(row)
             shipping.append(merchant.agent_id)

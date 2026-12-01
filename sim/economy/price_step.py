@@ -25,3 +25,8 @@ def within_a_years_move(clearing_price: Optional[float], last_price: Optional[fl
     if clearing_price is None or last_price is None or not last_price > 0.0:
         return clearing_price
     return min(max(clearing_price, last_price / (1.0 + limit)), last_price * (1.0 + limit))
+
+
+def as_found(price: Optional[float], _last_price: Optional[float]) -> Optional[float]:
+    """The price as it was found, whatever last year's was."""
+    return price
