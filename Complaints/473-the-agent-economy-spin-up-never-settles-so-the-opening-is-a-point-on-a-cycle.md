@@ -2906,6 +2906,25 @@ recipes' hours a unit are too few, or the wants too few, by a wide margin, and t
 until the hours are. That is a data audit of labour a unit against sourced prices in days of work, and it comes
 before the needs.
 
+**What goods cost in hours, and the grain England eats.** Dividing each price of a settled year by the unskilled
+wage (the saved-rows replay; `all_prices` over `wage`) gives hours of work a unit. Three things stand out.
+- England's grain is millet. `data/production/95_staple_grains.json` enters millet from Han sources, its hours "the
+  low end for a skilled Han household with the seed drill", and gives it no required node (maize and rice have
+  one), so every civilisation may grow it. It yields several times the grain an hour of the wheat entries, costs a
+  fraction of an hour a kilogram, and in the settled England households buy it by the tens of kilograms a head while
+  the wheat recipes run nothing at all. Cheap grain is where the large surplus comes from.
+- A trial that gates millet on the seed drill (the entry's own `requires_node`, which is written `null` lower in
+  the entry; a key added above it is overridden) leaves England with no grain grown from the first year: a third of
+  the food need goes unmet and the economy falls apart. `simulator.py validate` also reports that the Mexica and
+  the Norse baskets buy millet. So millet is standing in for grains the data do not have (barley, oats, rye) or
+  that England cannot run (the ploughed wheat entry needs a node it is not granted, and the hoed one was not
+  taken up). England's own grain has to work before millet can be confined to those who grew it.
+- Noric steel costs about a quarter of what bar iron costs a kilogram, and counts double toward the implements
+  need, so nearly all implements spending goes to it. Its recipe is a bloomery's, with ore at a few miner-hours a
+  tonne; bar iron is dear in the run because its ore is short. The one sourced price (Update 51) sits between the
+  two. Firewood costs about a hundredth of an hour a kilogram and households burn several tonnes a head, with coal
+  on top, against a sourced ceiling of about a cubic metre of wood a head.
+
 **Where this leaves the complaint.** The yearly rules that jumped in the merchant, the household mix, the store of
 wealth and the bid for ground are gradual; two float knife-edges are closed; the price level no longer reads
 quotes. England still does not rest: it runs a long growth from an undersized opening into a demand for steel and
