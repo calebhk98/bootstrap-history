@@ -230,6 +230,7 @@ def remember_basket_price_level(setup, record) -> float:
     are those of the opening as far as the rule set counts them (`basket_counted_now`); which goods are priced follows trade."""
     recent = recently_traded_goods(record.memory)
     prices = {good: price for good, price in national_prices(record).items() if good in recent}
+    prices = rule_sets.of(setup).basket_prices_counted(prices, record.memory.last_year_prices or {}, record.memory.goods_traded_within(0))
     base = record.goods.index_base_prices or setup.opening_prices
     level = currency.basket_price_level(prices, base, basket_counted_now(setup, record))
     # the median's weights are what the goods traded for last year; the opening basket's value stands in until they trade

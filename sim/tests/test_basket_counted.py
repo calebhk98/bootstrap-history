@@ -12,6 +12,26 @@ from sim.economy.market_memory import MarketMemory, market_key
 from sim.economy.year_close import remember_basket_price_level
 
 
+class PricesCounted(unittest.TestCase):
+    """Which price of a good the level reads in a year none of its markets traded."""
+
+    def test_the_years_figures_are_left_as_they_are(self):
+        prices = {"bread": 2.0, "gaming": 37.0}
+        self.assertEqual(basket_counted.the_years_figures(prices, {"gaming": 0.8}, {"bread"}), prices)
+
+    def test_a_good_that_traded_nothing_holds_the_price_last_counted(self):
+        counted = basket_counted.last_counted_where_untraded({"bread": 2.0, "gaming": 37.0}, {"bread": 1.9, "gaming": 0.8}, {"bread"})
+        self.assertEqual(counted, {"bread": 2.0, "gaming": 0.8})
+
+    def test_a_good_never_counted_before_takes_the_years_figure(self):
+        counted = basket_counted.last_counted_where_untraded({"gaming": 37.0}, {}, set())
+        self.assertEqual(counted, {"gaming": 37.0})
+
+    def test_a_good_that_traded_takes_the_years_price(self):
+        counted = basket_counted.last_counted_where_untraded({"gaming": 0.9}, {"gaming": 0.8}, {"gaming"})
+        self.assertEqual(counted, {"gaming": 0.9})
+
+
 class QuantityCounted(unittest.TestCase):
     def test_whole_ignores_what_trades(self):
         self.assertEqual(basket_counted.whole(100.0, 3.0), 100.0)

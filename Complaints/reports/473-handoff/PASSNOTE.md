@@ -631,7 +631,7 @@ and the other four miss on the watched prices alone, by a hair.
 5. Step 6 of round five (a maker plans from the runs it made; lard opens with no capacity) and the realism table.
 6. The Norse lands and Han on `clearing`, then the game's set.
 
-## 6n. Where it stands after Update 51 (read this first)
+## 6n. Where it stands after Update 51 (history; section 6o replaces its order)
 
 **Read the ensemble by its medians.** The watched prices' median gap sits at the tolerance, so the count of members
 passing moves between two and five on changes that alter nothing. `probes/ensemble_medians.py <saved ensemble
@@ -680,6 +680,62 @@ watched prices.
 5. Step 6 of round five (a maker plans from the runs it made; lard opens with no capacity) and the rest of the
    realism table.
 6. The Norse lands and Han on `clearing`, then the game's set.
+
+## 6o. Where it stands after Update 52 (read this first)
+
+**What round seven did.** It stopped judging one rule at a time on a count of passing runs. It built a table that
+says whether each yearly series still shrinks, changed eight rules as a set, hunted knife-edges with two replays a
+rounding error apart, and traced one slump to its first cause. Update 52 has the findings; this section says how to
+go on.
+
+**The instruments, in the order they pay.**
+- `python3 sim/simulator.py spin-up-trace --civ england_1300 --rules clearing --convergence [--stretch N] [--twin]`:
+  the settle quantities' largest yearly change by stretch, the series still moving ranked by what is left, and two
+  twins. One run with twins takes a few times a plain replay. A long run: `ROME_SPIN_UP_YEARS=<first>,<trimmed>`.
+- `--stages --ensemble 8 --jobs 3`, then `probes/ensemble_medians.py <outputs>`: medians, worst member, the mean of
+  the members' worst gaps, and each member's misses with the good behind each. Read the medians and look for a
+  member whose hired hours trend down (the "trend" columns): that is a slump, and a count of passes hides it.
+- `probes/twin_probe_rules.py <civ> <difference> <out.jsonl> [first years] [trimmed years]` (run with the tree on
+  `PYTHONPATH`; `TWIN_RULES=clearing`, `TWIN_DETAIL_YEARS`): two economies stepped side by side,
+  every leaf of the exported record compared each year, the leaves that differ written to a detail file per year.
+  The first year whose largest difference leaves rounding names a rule that takes two sides; read that year's
+  detail file and the one before it. `probes/civ_market_bids.py` (every bid and offer of one good in one year) and
+  `probes/civ_market_fills.py` (its markets year by year; `MEMBER=1000` is the rounding twin) then show the bids.
+- `probes/saved_rows_replay.py <tree> <civ> <rule set> <cash factor> <out>` keeps every year's row with its flows
+  in a pickle, which answers most questions about a slump or a cycle without another run:
+  output and stock by good (at opening prices, so they are quantities), every price, goods bought and sold by kind
+  of agent, hours by trade, runs and capacity by recipe, what the price level was made of.
+
+**What is settled and should not be redone.**
+- The eight rules of the set are in the clearing entry, each behind its own field; a single one taken out alone
+  has not been measured (the plan's last step for the set), and the three that round six reverted alone belong to
+  it.
+- A stock curve with no floor and runs held to expected sales do not end the cloth chain's cycle.
+- Holding an untraded market's quote to a year's move brings slumps: the quote is what calls sellers back.
+- A ceiling on implements alone collapses the economy (Update 51).
+
+**The order from here.**
+1. The demand. Give spending above subsistence somewhere the sources name (dearer food and drink, clothing,
+   servants) and bring implements down to what an iron-a-head figure allows, in `data/world/needs.json`, each figure
+   with its source (`Complaints/reports/research-household-spending-above-subsistence.md`,
+   `research-fuel-and-iron-per-head.md`). The food need tops out in wheat-equivalent kilograms and servants' hours
+   have no share of surplus, so both need a change of form and not only a number. Do it with the opening: the
+   opening's own demand has to give the same spending as the first year's, or the first years are spent moving from
+   one to the other (that is what Update 51's ceiling ran into). Check with `--convergence`, with the ensemble's
+   medians and trends, and with the research notes' figures a head.
+2. Inputs that run out. A recipe names one good for an input (a gaming hall its tallow candle), and when that good
+   stops the recipe stops whole. Where a household has a need met by any of several goods, a maker has none. An
+   input named by need, met by whichever good is cheapest for the service, is the general form; it is new data and
+   a new path in the plan, to be designed before it is built.
+3. Supply that answers late. With the demand mended, read the cloth chain and charcoal again with the saved-rows
+   replay: which of capacity, trained hands, the joint flock and the price a maker expects carries the delay. The
+   rule that goes with the contraction principle is that a maker plans its runs at the price its own curve would put
+   on the stock they add to, in place of the expected price less a share of the surplus. It is not built, and
+   holding runs to expected sales (the nearest rule that exists) did not change the cycle.
+4. The knife-edges left: the next ones the twin probe shows are of rounding size in near-free goods' markets (a
+   remembered price moved by a trade of half a kilogram) and loan requests that exist or not.
+5. Then section 6n's remaining items: the stone-wall market, the opening's price table and purse, the Norse lands
+   and Han on `clearing`, and making `clearing` the game's set.
 
 ## 7. What to do first
 

@@ -1,6 +1,6 @@
 # The agent economy's spin-up never settles, so the opening is a point on a cycle
 
-**Status:** partly - the fault is in the yearly rules and shows on the hand-built three-tile economy (Update 39). A second rule set, `clearing`, is swapped in beside the standing `search` set (`sim/economy/rule_sets.py`). On the two hand-built economies it rests, a copy a rounding error apart stays close, a start five per cent off rests in the same place and shocks move it to a new rest (`sim/tests/test_economy_rest_smoke.py`, `sim/tests/test_economy_rest_plant_smoke.py`, all passing). On England nobody goes hungry, a run of a century and a half no longer slumps (Update 49), and about half of the eight members pass the whole settle check, the watched prices' median gap sitting at the tolerance (Updates 50 and 51); England therefore still fails `spin_up_settled` on `clearing` in some members and games still open on `search`. What is left: a merchant whose buying jumps between source tiles from year to year, which paces steel's price; steel a head, far above any sourced figure, which is why one good decides the check and which a ceiling on the need alone does not mend (Update 51); the stone-wall market; the opening's price table and purse; the other civilisations. On `search` the readings of Update 38 stand. Next, per the passnote's section 6n.
+**Status:** partly - the fault is in the yearly rules and shows on the hand-built three-tile economy (Update 39). A second rule set, `clearing`, is swapped in beside the standing `search` set (`sim/economy/rule_sets.py`). On the two hand-built economies it rests, a copy a rounding error apart stays close, a start five per cent off rests in the same place and shocks move it to a new rest (`sim/tests/test_economy_rest_smoke.py`, `sim/tests/test_economy_rest_plant_smoke.py`, all passing). On England nobody goes hungry, a run of a century and a half no longer slumps (Update 49), and about half of the eight members pass the whole settle check, the watched prices' median gap sitting at the tolerance (Updates 50 and 51); England therefore still fails `spin_up_settled` on `clearing` in some members and games still open on `search`. Round seven (Update 52) measures the shrinking directly (`spin-up-trace --convergence`, `--twin`), makes eight rules of the merchant, the household mix, the store of wealth and the bid for ground gradual as a set, and closes two float knife-edges; the eight-run reading stays in the same band, every miss is steel, and two replays a rounding error apart still part within a decade. What is left: steel a head, far above any sourced figure and bought because implements have a fifth of spending above subsistence and no upper level (a ceiling alone does not mend it, Update 51; the sourced budgets are in `Complaints/reports/research-household-spending-above-subsistence.md`), with the opening rebuilt for the demand that replaces it; supply chains that answer their price years late (the cloth chain's stock cycle, charcoal and the bloomeries); an input that runs out stopping every recipe that names it; the stone-wall market; the opening's price table and purse; the other civilisations. On `search` the readings of Update 38 stand. Next, per the passnote's section 6o.
 
 Research on reference models for making the opening a steady state (issue #61): `Complaints/reports/research-reference-economy-models.md`.
 
@@ -2798,3 +2798,92 @@ iron at Canterbury in 1275 cost most of a day of a thatcher's mate, on one opene
 costs a few hours of the average wage. No price of steel and no household's spending on tools was found.
 
 **What is left.** The passnote's section 6n, rewritten after this update.
+
+## Update 52: the shrinking measured directly; eight rules changed as a set; two knife-edges; a slump traced to charcoal, and every miss to steel (branch economy-rests-with-clearing-rules)
+
+**Why the method changed.** Round six added one rule at a time and reverted each on a count of passing runs that
+Update 51 had already shown to be a coin toss. A rule that needs two others to work was thrown out with them
+untested, and the question a settling economy has to answer was never put directly: does each year change less
+than the one before. This round measures that, fixes as a set, and takes fixes out one at a time afterwards.
+
+**The instrument.** `python3 sim/simulator.py spin-up-trace --civ england_1300 --rules clearing --convergence`
+prints, for each settle quantity, its largest yearly change in each stretch of years (`--stretch`), the ratio of
+the last stretch to the one before, and whether the moves reverse or drift; then every recorded series that still
+moves, ranked by what is left: goods bought and sold by kind of agent, hours hired by kind, prices, output and stock
+by good, coin by holder, each as a share of the whole it belongs to. `--twin` replays twice more, households' coin a
+rounding error more and a twentieth more, and prints each quantity's largest difference from the first replay by
+stretch. The functions are `sim/markets/spin_up_decay.py` and `spin_up_series.py`; the year's flows by kind of agent
+are `sim/economy/year_flows.py`, kept only when a replay asks. `ROME_SPIN_UP_YEARS=<first>,<trimmed>` gives a long
+run.
+
+**What it shows on the rules of Update 51.** Every settle quantity's largest yearly change falls for about four
+decades and then stays near the tolerance; over a run more than twice as long it comes down only slowly. A twin a
+rounding error apart ends tens of per cent away in the price level, the rate and households' coin. So England does
+not approach a rest; it stays on a path that small differences send elsewhere.
+
+**Eight rules changed together** (each a field of `RuleSet`, the search entry unchanged; the commit lists them):
+the mix within a need chosen on usual prices; a merchant's expectations at the producers' pace; its new cargo within
+its capital over the two years a turn takes; its bids within what the crew it hired can carry, the rest joining next
+year's plan; its cargo spread over every paying route in proportion to what each pays, in place of the best-first
+walk; its kept stock counted as cargo and no longer a block on buying; a bid for cleared ground that always stands,
+at what the ground is worth; a store of wealth that closes a share of its gap a year with no band. Three of these
+are rules round six had tried alone and reverted. Together, on one run, the last decades' largest changes are
+smaller than before for every settle quantity and the series left are small; over eight runs the medians
+(`Complaints/reports/473-handoff/probes/ensemble_medians.py`) are a little better in some readings and the same in
+others. Read plainly: the set removes the merchant and the household mix from the list of what moves, and does not
+by itself bring England inside the tolerance on every run.
+
+**Two knife-edges, found by stepping two replays a rounding error apart and reading where they first differ** (the
+handoff's `probes/twin_probe.py`, with the detail files it writes):
+- The clearing price search stops a hair over or a hair under the most a bid pays. Only "over" was read as clearing
+  at that top (`goods_clear_one_price.bid_top_at`). At the mint's price for silver the two sides share out the
+  metal in opposite orders, so the coin struck in a year turned on the last digit of a float. Both sides now read
+  as the top.
+- Under the clearing set no seller counts as sold out, yet one that sold nothing and held exactly nothing did,
+  because nothing is not more than minus nothing (`expected_sales.demand_seen`); a crumb of stock left by rounding
+  put it on the other side, and its expected sales came out many times apart.
+With both closed the two replays agree to rounding for the first years, where before they split in the first.
+They still part within a decade; the next places are small (a bid for half a kilogram of straw that exists in one
+replay and not the other moves a nearly free good's remembered price) and then whole events (below).
+
+**An untraded market's quote.** A market whose sellers stop quotes its buyers' best bid, which can be many times
+the last price paid; the price level counted that quote at the good's usual weight and doubled for a year when the
+gaming tables lost their candles. Holding the quote to a year's move (`untraded_quote_step`) ended the spike and,
+over eight runs, came with late slumps in two: the high quote is also what brings sellers back. It is left off. The
+level now reads a good none of whose markets traded at the price it last counted (`basket_prices_counted`), which
+removes the spike without touching the signal.
+
+**A stock curve with no floor at the carrying value** (`stock_floor_price`), tried and left off. In a glut every
+seller sits at the price it expects less the cost of carrying, so a price can rise by the curve's whole slope in a
+year and fall only as fast as expectations wear down. Without the floor the cloth chain's stock cycle turns faster
+and no smaller, and the three-tile economy's hired hours move more than the tolerance. Holding a maker's runs to its
+expected sales, as the search set does, changed the cycle no more.
+
+**What the cycles are.** The stock of the cloth chain (wool, thread, fabric) builds for a decade or more and then
+runs out within a few years, with prices moving by a factor of two. Wool is one output of a flock whose runs follow
+the meat and the herders, so its supply hardly answers its own price; each stage passes a cheaper input on through
+its own stock; and makers add workplaces for years after the price has turned. It is a supply that answers late,
+not one rule that jumps, and it is not fixed.
+
+**A slump traced.** In the committed rules' own unperturbed run, from about the middle of the first stage, hired
+hours halve and output falls by nearly half while the price level rises. The order of events: steel making keeps
+growing with households' incomes; charcoal runs short and its price doubles in a few years; the bloomeries, which
+live on a thin margin, stop; bar iron and iron tools stop with them; the farms that worked with iron tools lose
+about half their output in one year (millet, hemp, flax, the poppy). `spin-up-trace --stages` prints the run; the
+scratch replay that saved every year's row and flows is described in the passnote.
+
+**Every miss is steel.** In each eight-run reading of this round the members that miss do so on steel, which is
+over two fifths of the watched spending. Households buy it by the hundredweight a head because implements and arms
+take a fifth of spending above subsistence and have no upper level, and as food, shelter, light and the other
+capped needs fill, their share flows to the uncapped ones: implements, warmth and clothing.
+`Complaints/reports/research-household-spending-above-subsistence.md` (new; one citation opened by this session)
+finds no budget with a line for iron goods at all, household goods of every kind at a twentieth of spending, and
+the money of better-off households going on dearer food and drink, clothing and servants. Update 51 showed that a
+ceiling on implements alone collapses the economy, because the opening is built for the old demand and the freed
+coin has nowhere to go.
+
+**Where this leaves the complaint.** The yearly rules that jumped in the merchant, the household mix, the store of
+wealth and the bid for ground are gradual; two float knife-edges are closed; the price level no longer reads
+quotes. England still does not rest: it runs a long growth from an undersized opening into a demand for steel and
+fuel that the sources do not support, with supply chains that answer late. The next piece of work is the demand
+itself, with the opening rebuilt for it: the passnote's section 6o gives the order.

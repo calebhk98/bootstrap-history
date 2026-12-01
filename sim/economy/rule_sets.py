@@ -59,6 +59,7 @@ class RuleSet:
     spin_up_trims_workforce: Callable   # () -> whether the spin-up cuts each skilled trade to the hours employers plan to want (workforce_settle.py)
     spin_up_moves_workers: Callable     # () -> whether workers move between labour areas in the hidden years (spin_up_migration.py)
     basket_quantity_counted: Callable   # (a basket good's opening quantity, what its markets usually trade) -> the quantity the price level counts
+    basket_prices_counted: Callable     # (the year's price by good, the prices the level counted last year, the goods a market of which traded this year) -> the prices the level counts (basket_counted.py)
     spin_up_stops_early: Callable       # () -> whether the spin-up's first stage ends on its first quiet year (spin_up_stop.py)
     spin_up_first_stage_years: Callable # (the first stage's declared bound in years) -> the most years the stage runs (spin_up_stop.py)
     spin_up_seats: Callable             # (the year's schools, whether the economy is settling, working people by labour area, the (trade, area) of each labour market) -> the schools the labour core trains through (spin_up_seats.py)
@@ -128,7 +129,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                     outside_option_stepped=outside_option_step.as_priced,
                     spin_up_trims_workforce=spin_up_trim.trims,
                     spin_up_moves_workers=spin_up_migration.workers_move,
-                    basket_quantity_counted=basket_counted.whole,
+                    basket_quantity_counted=basket_counted.whole, basket_prices_counted=basket_counted.the_years_figures,
                     spin_up_stops_early=spin_up_stop.on_a_quiet_year,
                     spin_up_first_stage_years=spin_up_stop.the_declared_bound,
                     spin_up_seats=spin_up_seats.by_masters,
@@ -165,12 +166,12 @@ RULE_SETS: Dict[str, RuleSet] = {
                       outside_option_stepped=outside_option_step.within_a_years_move,
                       spin_up_trims_workforce=spin_up_trim.leaves_the_workforce,
                       spin_up_moves_workers=spin_up_migration.workers_stay,
-                      basket_quantity_counted=basket_counted.still_bought,
+                      basket_quantity_counted=basket_counted.still_bought, basket_prices_counted=basket_counted.last_counted_where_untraded,
                       spin_up_stops_early=spin_up_stop.at_its_bound,
                       spin_up_first_stage_years=spin_up_stop.long_enough_to_rest,
                       spin_up_seats=spin_up_seats.open_while_settling,
                       spin_up_valued=spin_up_valued.at_the_years_prices,
-                      untraded_quote_step=price_step.within_a_years_move,
+                      untraded_quote_step=price_step.as_found,
                       stock_floor_price=stock_supply.kept_under_the_carrying_value,
                       spin_up_coin_wear=spin_up_coin.no_more_than_struck_while_settling,
                       need_mix_on_usual_prices=need_mix_prices.chosen_on_the_usual_prices,
