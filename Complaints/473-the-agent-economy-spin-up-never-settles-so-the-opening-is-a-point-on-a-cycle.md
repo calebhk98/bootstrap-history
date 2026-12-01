@@ -2895,10 +2895,13 @@ decades with the handoff's `probes/saved_rows_replay.py` and households' buying 
 What the three show together: with steel and fuel at sourced levels every want is soon full, and this England has
 more hours than wants. Households do not take leisure (`households_hours_offered.py`: every hour the plot and the
 household's own work leave is offered), so the hours no one has a use for become idle hours and falling wages, and
-the coin no one can spend stays with households. Food is under a tenth of what households buy in the market here,
-against about three quarters of an ordinary household's whole budget in Horrell's table, plot food included or not
-it is far below; and a kilogram of iron costs a few hours of work here against most of a day in the one price found
-(Update 51). So the steel is where labour goes that farming and the crafts took in the England of the sources: the
+the coin no one can spend stays with households. Food is under a tenth of what households buy in the market here
+(measured from the replays' flows), against about three quarters of an ordinary household's whole budget in
+Horrell's table. Most food here is grown on the household's plot and is not in that figure; an estimate that counts
+it (the whole food need in wheat-equivalent kilograms at the year's price of millet, or of flour, set beside the
+market buying of everything else) puts food between a tenth and a quarter of what a household consumes. That
+estimate is arithmetic on two prices and was not measured from the plots' output. A kilogram of iron costs a few
+hours of work here against most of a day in the one price found (Update 51). So the steel is where labour goes that farming and the crafts took in the England of the sources: the
 recipes' hours a unit are too few, or the wants too few, by a wide margin, and the needs cannot be set from sources
 until the hours are. That is a data audit of labour a unit against sourced prices in days of work, and it comes
 before the needs.
