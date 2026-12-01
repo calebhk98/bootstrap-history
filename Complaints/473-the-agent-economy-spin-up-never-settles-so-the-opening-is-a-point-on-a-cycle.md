@@ -3088,8 +3088,10 @@ hundredths of their need; the one fertile tile holds half the people, who work n
 Millet's yield an hour had hidden that. What they need is food from fish and herds sized by the opening, and perhaps
 a hardy grain; a grain alone will not do it. Han, whose data the gate does not touch, opens (its opening takes about
 a quarter of an hour) and stays about a tenth short of its food through a dozen years while its unskilled wage falls
-by two thirds: not traced, and about the clearing rules on Han, not about millet. Rome was still opening when this
-was written.
+by two thirds: not traced, and about the clearing rules on Han, not about millet. Rome on the trial tree (its opening takes over twenty minutes) is short of nearly half its
+food from the first year through a dozen, with its wage halving. On the committed data Rome's plots grow
+millet and it is a few hundredths short over its first years, so Rome too has been living on millet and needs its
+own work before the gate.
 
 **Still open, in the order they bit.**
 - A household puts most of its food floor on the cheapest food per unit at a remembered price, which in the trial is
@@ -3109,6 +3111,19 @@ was written.
 - The work households do for themselves (`household_work_year`, hand grinding among it) takes nearly as many hours
   as all hired work in the trial; how much of it is grinding was not measured (`probes/tile_series_probe.py`, the
   hours at home).
+
+**Noric steel, a bloom sold as bar (found from the trial's misses, mended in the data).** The members of the trial's
+ensemble miss mostly on prices that Noric steel moves, and households buy it by the tens of kilograms a head because
+it costs them less than bar iron and counts for more. The entry gave a tonne of finished steel for the ore, charcoal
+and hours of a tonne of raw bloom, where the file's own bloomery bar takes more than a tonne of bloom, reheating
+charcoal and smith hours to draw a tonne of bar. The entry now carries its bloom through that same step with the bar
+entry's own figures (`data/production/10_ferrous.json`, `sim/tests/test_noric_steel_is_drawn_bar.py`); no new source
+was needed and none was read. On the trial over eight runs one more member passes, none misses on food, and the
+medians of the price level, output, prices and unmet need are smaller, those of hours and stock value a little larger.
+On the committed data the same reading is worse with the correction: fewer members pass than without it and every
+median is larger, the prices' most. Steel is bought there at twice the quantity a head, and the corrected recipe burns
+more charcoal a tonne, which is the input that already ran short there (Update 52). The correction is kept as what
+the data say; that economy goes when millet is gated.
 
 **Millet's gate is not committed.** `simulator.py validate` on the trial tree asks England, the Norse lands and the
 Mexica to declare `millet_kg` in `unsupplied_basket_goods`. That is a small edit, but the game runs the `search` set,

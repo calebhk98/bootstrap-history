@@ -223,17 +223,17 @@
     "steel_noric_kg": 1000.0
    },
    "inputs": {
-    "noric_ore_kg": 3500.0,
-    "charcoal_kg": 6000.0
+    "noric_ore_kg": 4025.0,
+    "charcoal_kg": 7700.0
    },
    "labour_hours": {
-    "furnaceman": 600.0,
-    "smith": 150.0
+    "furnaceman": 690.0,
+    "smith": 272.5
    },
    "energy_mj": 0.0,
    "unit_dimension": "mass",
-   "basis": "per tonne of Noric steel, produced directly from the ore in a bloomery rather than by separate cementation",
-   "yield_basis": "Ferrum Noricum's reputation was not a better process, it was better ore, and that is why this belongs here rather than in labour or fuel: manganese occurring naturally in Noric siderite (geologically the same family as a modern spiegeleisen ore) does two things a plain bloomery ore cannot. Manganese oxide fluxes the furnace slag more freely than iron oxide alone, which is why the ore-to-metal ratio here (3.5 t ore per tonne of metal, an estimate by analogy to iron_bloom_kg's 4 t) is somewhat better than plain bloomery despite otherwise identical furnace conditions. And manganese carried into the metal itself scavenges sulphur as MnS instead of FeS, which is what removes the hot-shortness that plagues iron smelted from sulphur-bearing ores, and raises hardenability enough to take a better edge on quenching without any deliberate alloying step ever being taken. The underlying mechanism (manganese as a natural deoxidiser and desulphuriser) is standard, well-attested ferrous metallurgy; the specific ore-to-metal and fuel figures are this author's estimate by analogy to the plain bloomery entry, which is why the whole entry is marked C rather than B.",
+   "basis": "per tonne of Noric steel bar: the bloom smelted directly from the ore in a bloomery (no separate cementation) and drawn out under the hammer",
+   "yield_basis": "Ferrum Noricum's reputation was not a better process, it was better ore, and that is why this belongs here rather than in labour or fuel: manganese occurring naturally in Noric siderite (geologically the same family as a modern spiegeleisen ore) does two things a plain bloomery ore cannot. Manganese oxide fluxes the furnace slag more freely than iron oxide alone, which is why the ore-to-metal ratio here (3.5 t ore per tonne of metal, an estimate by analogy to iron_bloom_kg's 4 t) is somewhat better than plain bloomery despite otherwise identical furnace conditions. And manganese carried into the metal itself scavenges sulphur as MnS instead of FeS, which is what removes the hot-shortness that plagues iron smelted from sulphur-bearing ores, and raises hardenability enough to take a better edge on quenching without any deliberate alloying step ever being taken. The underlying mechanism (manganese as a natural deoxidiser and desulphuriser) is standard, well-attested ferrous metallurgy; the specific ore-to-metal and fuel figures are this author's estimate by analogy to the plain bloomery entry, which is why the whole entry is marked C rather than B. DRAWN TO BAR: the furnace gives a bloom, and a bloom is not yet metal a smith can use; the figures are the Noric bloom's (3.5 t of ore, and iron_bloom_kg's charcoal and hours, per tonne of bloom) carried through the step iron_bar_bloomery_kg takes plain bloom through, with that entry's own figures: its tonnes of bloom per tonne of bar, its reheating charcoal and its smith hours. The entry used to stop at the bloom, which made a tonne of finished steel cost less fuel and labour than a tonne of bar iron (Complaints/473 Update 54).",
    "requires_node": "mat_wrought_iron",
    "conf": "C"
   },

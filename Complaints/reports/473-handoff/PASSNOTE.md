@@ -806,6 +806,9 @@ the `millet_kg` entry's own `"requires_node": null` to `"fud_seed_drill"` in `da
 (the key at the end of the entry; one added higher is overridden), with a fresh `ROME_CACHE_DIR`. A game holds
 several gigabytes: run no more than three at once (`free -m`), or the kernel kills one and its log is simply empty.
 
+**Noric steel** is now a drawn bar (Update 54): on the trial it reads a little better over eight runs, on the
+committed data worse (more charcoal a tonne, where charcoal was already short).
+
 **What holds now.** On the trial tree England opens fed, is a little short while plough teams are dear, and is then
 fed to the end of seventy years. On the committed data more of eight runs pass the settle check than before and every
 median gap is smaller. Update 54 lists the six rules and the one data figure behind this, each with its field.
@@ -829,7 +832,9 @@ on the trial tree for anything about food.
    Broadberry's Table 2 (opened; `research-grain-millet-and-gardens.md`) has English rye, barley and oats net of
    seed, and no source was found for Scandinavian yields or for hours.
 3. Han on the clearing set: it opens (slowly) and stays about a tenth short of food through a dozen years while its
-   unskilled wage falls by two thirds; not traced. Rome on the trial tree was not read (its opening is slow too).
+   unskilled wage falls by two thirds; not traced. Rome on the trial tree is short of nearly half its food from the
+   first year (on the committed data its plots grow millet and it is a few hundredths short): not traced; an opening
+   of Rome takes over twenty minutes, so trace on the Norse lands or England where the same question can be asked.
 4. The opening against year one on the trial tree: mills open with years of flour in store and run at a third; herds
    are short of what the plots' teams wear in the first two decades (the team price climbs several-fold, then falls
    below its opening level). `spin-up-trace --stages` prints what the years move the opening away from.
