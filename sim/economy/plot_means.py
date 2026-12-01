@@ -11,6 +11,18 @@ from .types import GoodId, Recipe, TradeId
 _BISECTION_STEPS = 60
 
 
+def plant_left_to_hand() -> bool:
+    """A household buys only the tools of its plot's recipe: a team or plant the recipe ties up it does not hold, and those
+    runs are worked by hand."""
+    return False
+
+
+def plant_kept_as_tools_are() -> bool:
+    """A household keeps the plant its plot's runs tie up (a plough team) as it keeps its tools: stocked at the opening,
+    worn by the year, bought back (`tool_wear.plant_stock_wanted`)."""
+    return True
+
+
 def means_goods(recipe: Recipe) -> FrozenSet[GoodId]:
     """The goods whose stock changes the hours of a run: tools, their fallbacks and plant."""
     fallback_goods = {step.good for steps in recipe.tool_fallbacks.values() for step in steps if step.good}

@@ -75,8 +75,9 @@ def _fallback(good: GoodId, rows: List[Tuple[float, float, TradeId]], recipe: Re
     return ToolFallback(good, units, factor, trades)
 
 
-def tool_stock_wanted(recipe: Recipe, hours: float, specs: Mapping[GoodId, GoodSpec]) -> Dict[GoodId, float]:
-    """The tools kept in use to work `hours` of the recipe a year: the wear of those hours over a service life."""
+def tool_stock_wanted(recipe: Recipe, hours: float, specs: Mapping[GoodId, GoodSpec], with_plant: bool = False) -> Dict[GoodId, float]:
+    """The tools kept in use to work `hours` of the recipe a year: the wear of those hours over a service life. With
+    `with_plant` (the rule sets' `plot_keeps_its_plant`), also the plant those hours' runs tie up (`plant_stock_wanted`)."""
     run_hours = sum(recipe.labour_hours.values())
     if hours <= 0.0 or run_hours <= 0.0:
         return {}
@@ -85,17 +86,32 @@ def tool_stock_wanted(recipe: Recipe, hours: float, specs: Mapping[GoodId, GoodS
         spec = specs.get(good)
         if spec is not None and spec.service_life_years > 0.0:
             wanted[good] = per_run * hours / run_hours * spec.service_life_years
+    if with_plant:
+        for good, stock in plant_stock_wanted(recipe, hours, specs).items():
+            wanted[good] = wanted.get(good, 0.0) + stock
     return wanted
 
 
+def plant_stock_wanted(recipe: Recipe, hours: float, specs: Mapping[GoodId, GoodSpec]) -> Dict[GoodId, float]:
+    """The plant a household keeps to work `hours` of the recipe on its own plot: what each run ties up (a plough team),
+    for the runs those hours work. Only plant that is a good with a service life is kept this way: it is held as a
+    durable, worn by the year and bought back like a tool. Without it the runs are worked by hand (`plot_means`)."""
+    run_hours = sum(recipe.labour_hours.values())
+    if hours <= 0.0 or run_hours <= 0.0:
+        return {}
+    return {good: per_run * hours / run_hours for good, per_run in recipe.plant_goods.items()
+            if per_run > 0.0 and good in specs and specs[good].service_life_years > 0.0}
+
+
 def tool_bids(buyer, tile, area_of, price_of, held_of, recipes: Mapping[str, Recipe], hours_by_recipe: Mapping[str, float],
-              specs: Mapping[GoodId, GoodSpec], cash: float) -> List[Bid]:
+              specs: Mapping[GoodId, GoodSpec], cash: float, with_plant: bool = False) -> List[Bid]:
     """A household's bids for the tools its own-plot hours wear: the stock the hours keep in use, less what it
     holds after this year's wear (the durable rule). `area_of(good)`, `price_of(good)` (last year's, or None)
-    and `held_of(good)` read the market and the household's holdings. Budgets sum to no more than `cash`."""
+    and `held_of(good)` read the market and the household's holdings. Budgets sum to no more than `cash`.
+    `with_plant` adds the plant its runs tie up (`tool_stock_wanted`)."""
     wanted: Dict[GoodId, float] = {}
     for recipe_id, hours in sorted(hours_by_recipe.items()):
-        for good, stock in tool_stock_wanted(recipes[recipe_id], hours, specs).items():
+        for good, stock in tool_stock_wanted(recipes[recipe_id], hours, specs, with_plant).items():
             wanted[good] = wanted.get(good, 0.0) + stock
     rows = []
     for good, stock in sorted(wanted.items()):

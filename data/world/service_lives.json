@@ -91,7 +91,8 @@
       "confidence": "C",
       "source": "Langdon (Horses, Oxen and Technological Innovation, 1986) via Medievalists.net, https://www.medievalists.net/2023/02/horse-ox-medieval-times/ (the Medievalists.net page was opened in Complaint 646 pass 5; the book was not): 'plow horses and oxen typically have roughly the same life expectancy (a little over 5 years)' and 'the cart horse lives an average of around 7 years'. Five kept. A working life, not an age at death; the butchered animal's byproducts are the herd recipes' business, not carriage's."
     },
-    "mule": {
+    "draught_animal_kg": {"years": 5, "confidence": "C", "source": "The working life this file gives `ox` (Langdon via Medievalists.net, cited there; not opened again for this entry): a draught animal counted by weight is the same animal, and a household that keeps a plough team for its own plot holds it as a durable and replaces it as it wears (sim/economy/tool_wear.py plant_stock_wanted). The plough team of data/production/40_organics.json wheat_kg states a longer life for the yoke without a source; the two should be brought together when either is sourced."},
+  "mule": {
       "years": 12.5,
       "confidence": "C",
       "source": "KNAU Earth Notes, 'Grand Canyon mules' (https://www.knau.org/post/earth-notes-grand-canyon-mules, opened): 'Guest mules have an average working life of 10 to 15 years'; midpoint 12.5. A modern hard-use pack-mule analogue (rocky trail)."

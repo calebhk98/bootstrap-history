@@ -176,8 +176,10 @@ def _open(setup: EconomySetup, replacement: float, plans=None, start=None) -> Tu
                      else _final_demand(setup, record, view, replacement, own=own))
     # the tools the plots wear: their yearly wear is bought, so it sizes the makers, and the stock is in the households' hands
     tile_of_cohort = {agent_id: cohort.tile for agent_id, cohort in record.cohorts.items()}
-    opening_plot_tools.add_wear(final_by_tile, tile_of_cohort, own.plot_hours, setup.recipes, setup.specs, priced_goods)
-    record.book.move_many(opening_plot_tools.seed_moves(tile_of_cohort, own.plot_hours, setup.recipes, setup.specs, priced_goods))
+    keeps_plant = rule_sets.of(setup).plot_keeps_its_plant()
+    opening_plot_tools.add_wear(final_by_tile, tile_of_cohort, own.plot_hours, setup.recipes, setup.specs, priced_goods, keeps_plant)
+    record.book.move_many(opening_plot_tools.seed_moves(tile_of_cohort, own.plot_hours, setup.recipes, setup.specs, priced_goods,
+                                                        keeps_plant))
     for country in setup.countries():
         _open_country_producers(setup, record, area_map, carriage, priced_goods, final_by_tile, country)
     sites.apply_site_limits(record, setup)

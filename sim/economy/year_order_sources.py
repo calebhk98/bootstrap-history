@@ -31,6 +31,7 @@ def cohort_orders(setup, record, view, ledger, order_book, own_options=None) -> 
     memory.know([each.agent_id for each in cohorts], household_work_year.signatures_of_figures(record, cohorts))
     smooth_rise = not record.settling
     tool_bids_of, entries, plain = {}, [], {}
+    keeps_plant = rule_sets.of(setup).plot_keeps_its_plant()
     cash_of = record.book.balance_by_agent([cohort.agent_id for cohort in cohorts], money)       # nothing posts while the orders are made
     for cohort in cohorts:
         basket = memory.basket(setup, record, cohort)
@@ -40,7 +41,8 @@ def cohort_orders(setup, record, view, ledger, order_book, own_options=None) -> 
         plot_hours = ledger.own_plot_hours.get(cohort.agent_id)
         tool_bids = tool_wear.tool_bids(
             cohort.agent_id, cohort.tile, lambda good: view.area_of(good, cohort.tile), lambda good: view.offered_price(good, view.area_of(good, cohort.tile)),
-            lambda good: view.stock(cohort.agent_id, good, cohort.tile), setup.recipes, plot_hours, setup.specs, cash) if plot_hours else []
+            lambda good: view.stock(cohort.agent_id, good, cohort.tile), setup.recipes, plot_hours, setup.specs, cash,
+            with_plant=keeps_plant) if plot_hours else []
         tool_bids_of[cohort.agent_id] = tool_bids
         spendable = cash - sum(bid.budget for bid in tool_bids)
         grown_units = ledger.grown_units.get(cohort.agent_id)
