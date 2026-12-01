@@ -61,11 +61,17 @@ class ByproductsAreJointOutputs(unittest.TestCase):
             self.assertAlmostEqual(entry["inputs"].get("bran_kg", 0.0), HERD_HEAD * row["bran_kg_per_head_year"],
                                    places=2)
 
-    def test_draught_animals_drop_dung_and_eat_straw_and_bran(self):
+    def test_draught_animals_drop_dung_and_eat_straw(self):
         entry = self.production["draught_animal_kg"]
         self.assertGreater(entry["outputs"]["manure_kg"], 0.0)
         self.assertGreater(entry["inputs"]["straw_kg"], 0.0)
-        self.assertGreater(entry["inputs"]["bran_kg"], 0.0)
+
+    def test_no_herd_that_rears_draught_animals_needs_a_millers_offal(self):
+        """A herd's bran is a supplement with no sourced amount; as an input a run cannot go without, it stopped the
+        rearing of plough teams whenever millers were few (Complaints/473 Update 54)."""
+        for key, entry in sorted(self.production.items()):
+            if isinstance(entry, dict) and entry.get("outputs", {}).get("draught_animal_kg", 0.0) > 0.0:
+                self.assertNotIn("bran_kg", entry.get("inputs", {}), key)
 
     def test_no_recipe_collects_dung_alone(self):
         for key, entry in self.production.items():
@@ -107,7 +113,7 @@ class EveryByproductHasAConsumerOrAHeap(unittest.TestCase):
         self.assertTrue(self.consumers("nightsoil_kg"))  # market gardens
         for herd in ("wool_kg", "milk_kg", "meat_kg", "draught_animal_kg"):
             self.assertIn(herd, self.consumers("straw_kg"))
-        self.assertIn("draught_animal_kg", self.consumers("bran_kg"))
+        self.assertIn("lard_kg", self.consumers("bran_kg"))      # the pig herd eats the miller's offal
 
     def test_the_market_garden_feeds_people(self):
         goods = read_json("data", "world", "needs.json")["goods"]

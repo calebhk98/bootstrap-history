@@ -19,10 +19,11 @@ def held_to_land(expected_sales: float, capacity_runs: float, land_run_cap: Opti
     return expected_sales * share, capacity_runs * share
 
 
-def fit_to_land(setup, record) -> None:
-    """Every producer is held to its land (`held_to_land`), then the users of what only land makes to that supply."""
+def fit_to_land(setup, record, outside=None) -> None:
+    """Every producer is held to its land (`held_to_land`), then the users of what only land makes to that supply and
+    to what comes from `outside` the producers ({good: units}, `opening_runs.fit_to_supply`)."""
     for producer_id, producer in sorted(record.producers.items()):
         sales, capacity = held_to_land(producer.expected_sales, producer.capacity_runs, producer.land_run_cap)
         if sales != producer.expected_sales:
             producer_table.set_fields(record.producers, producer_id, capacity_runs=capacity, expected_sales=sales)
-    opening_runs.fit_to_supply(setup, record, setup.land_per_run)
+    opening_runs.fit_to_supply(setup, record, setup.land_per_run, outside)

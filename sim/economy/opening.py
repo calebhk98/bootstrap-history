@@ -23,7 +23,7 @@ from sim.book import Book
 from .market_areas import AreaMap
 from .market_memory import MarketMemory, YearView, market_key
 from .market_memory_areas import number_area_markets
-from . import merchants, rule_sets
+from . import merchants, plot_spare, rule_sets
 from .merchants import Merchant
 from .producers import Producer, paying_output
 from .producers_close import working_capital_target
@@ -183,13 +183,14 @@ def _open(setup: EconomySetup, replacement: float, plans=None, start=None) -> Tu
     for country in setup.countries():
         _open_country_producers(setup, record, area_map, carriage, priced_goods, final_by_tile, country)
     sites.apply_site_limits(record, setup)
-    opening_runs.fit_to_supply(setup, record)
+    beside = _made_beside_by_plots(setup, record, own)
+    opening_runs.fit_to_supply(setup, record, outside=beside)
     rent = opening_rent.settle(setup, record, view, own.hectares_by_tile(record.cohorts),
                                land_lease_year.own_plot_returns(setup, record, view, own.options))
     # the later openings of this solve size their demand on the plots a land market of the solve has left: no more
     # than any of them left, since the passes differ in what the producers ask (the mint's metal is in some only)
     start.plot_land = opening_own.plot_land(titles_plots.hectares_held(setup, record), start.plot_land)
-    opening_land_fit.fit_to_land(setup, record)
+    opening_land_fit.fit_to_land(setup, record, beside)
     workshop_count.refresh_workshops(record.producers, workshop_count.runs_per_workshop_of_setup(setup))
     figure = record.capital_markets.property_income
     record.capital_markets.set_property_income(opening_rent.property_income_with_rent(figure, rent))
@@ -225,6 +226,16 @@ def _open(setup: EconomySetup, replacement: float, plans=None, start=None) -> Tu
         for country in setup.countries()})
     record.goods.seed_opening_basket(opening_basket.supplied_part(setup, record, record.goods.opening_demand))
     return record, area_map, carriage
+
+
+def _made_beside_by_plots(setup, record, own):
+    """{good: units} households' plots make besides their crops at the opening (plot_spare.made_by_plots), where the
+    rule set has the plots keep and offer it; None where it is left on the field."""
+    if not rule_sets.of(setup).plot_keeps_what_it_makes_beside():
+        return None
+    fertility = {cohort_id: (setup.tiles[cohort.tile].fertility if cohort.tile in setup.tiles else 0.0)
+                 for cohort_id, cohort in record.cohorts.items()}
+    return plot_spare.made_by_plots(own.plot_hours, setup.recipes, plot_spare.grown_for_needs(own.options), fertility.get)
 
 
 def _open_country_producers(setup, record, area_map, carriage, priced_goods, final_by_tile, country) -> None:

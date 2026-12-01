@@ -71,7 +71,56 @@ class BudgetsByValue(unittest.TestCase):
         self.assertEqual(budgets.tolist(), [0.0, 0.0])
 
 
+class SpareByWorth(unittest.TestCase):
+    def test_each_order_has_its_cost_and_the_coin_left_over_goes_by_what_each_is_still_worth(self):
+        # orders cost 30 and 10 of the owner's 100; of the 60 left, the second order has three times the first's headroom
+        budgets = orders.spare_by_worth(np.array([30.0, 10.0]), np.array([5.0, 15.0]), np.array([0, 0]), np.array([100.0]))
+        self.assertAlmostEqual(budgets[0], 30.0 + 15.0)
+        self.assertAlmostEqual(budgets[1], 10.0 + 45.0)
+
+    def test_an_order_that_costs_next_to_nothing_can_still_be_paid_for_at_its_worth(self):
+        budgets = orders.spare_by_worth(np.array([40.0, 1e-9]), np.array([20.0, 20.0]), np.array([0, 0]), np.array([100.0]))
+        self.assertAlmostEqual(budgets[1], 30.0, places=6)
+
+    def test_the_budgets_of_an_owner_add_to_its_coin(self):
+        budgets = orders.spare_by_worth(np.array([3.0, 4.0, 5.0]), np.array([1.0, 0.0, 2.0]), np.array([0, 0, 0]), np.array([90.0]))
+        self.assertAlmostEqual(budgets.sum(), 90.0)
+
+    def test_coin_short_of_the_orders_cost_is_split_by_their_value(self):
+        budgets = orders.spare_by_worth(np.array([30.0, 10.0]), np.array([5.0, 15.0]), np.array([0, 0]), np.array([20.0]))
+        self.assertAlmostEqual(budgets[0], 15.0)
+        self.assertAlmostEqual(budgets[1], 5.0)
+
+    def test_orders_with_no_headroom_split_the_coin_left_over_by_value(self):
+        budgets = orders.spare_by_worth(np.array([30.0, 10.0]), np.array([0.0, 0.0]), np.array([0, 0]), np.array([80.0]))
+        self.assertEqual(budgets.tolist(), orders.budgets_by_value(np.array([30.0, 10.0]), np.array([0, 0]), np.array([80.0])).tolist())
+
+    def test_each_owner_is_split_on_its_own(self):
+        budgets = orders.spare_by_worth(np.array([30.0, 10.0, 5.0]), np.array([1.0, 1.0, 0.0]), np.array([0, 0, 1]), np.array([60.0, 50.0]))
+        self.assertAlmostEqual(budgets[0], 40.0)
+        self.assertAlmostEqual(budgets[1], 20.0)
+        self.assertAlmostEqual(budgets[2], 50.0)
+
+    def test_an_owner_with_no_coin_or_a_debit_budgets_nothing(self):
+        budgets = orders.spare_by_worth(np.array([3.0, 4.0]), np.array([1.0, 1.0]), np.array([0, 1]), np.array([0.0, -20.0]))
+        self.assertEqual(budgets.tolist(), [0.0, 0.0])
+
+
+class Headroom(unittest.TestCase):
+    def test_what_an_order_is_worth_above_the_price_it_is_reckoned_at(self):
+        found = orders.headroom(np.array([10.0, 10.0]), np.array([2.0, 2.0]), np.array([5.0, 2.0]))
+        self.assertEqual(found.tolist(), [30.0, 0.0])
+
+    def test_an_order_with_no_top_or_a_top_under_its_price_has_none(self):
+        found = orders.headroom(np.array([10.0, 10.0]), np.array([2.0, 2.0]), np.array([np.inf, 1.0]))
+        self.assertEqual(found.tolist(), [0.0, 0.0])
+
+
 class TheRuleSetsStep(unittest.TestCase):
+    def test_the_coin_left_over_goes_by_value_under_search_and_by_worth_under_clearing(self):
+        self.assertIs(rule_sets.RULE_SETS[rule_sets.SEARCH].input_coin_split, orders.spare_by_value)
+        self.assertIs(rule_sets.RULE_SETS[rule_sets.CLEARING].input_coin_split, orders.spare_by_worth)
+
     def test_search_leaves_the_orders_and_clearing_resizes_them(self):
         self.assertIs(rule_sets.RULE_SETS[rule_sets.SEARCH].input_orders_after_hiring, orders.leave_as_planned)
         self.assertIs(rule_sets.RULE_SETS[rule_sets.CLEARING].input_orders_after_hiring, orders.resize_to_hired_hours)

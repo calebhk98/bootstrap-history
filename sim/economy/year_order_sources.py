@@ -8,7 +8,7 @@ from typing import List
 
 from . import household_work_year
 from . import carriage_fleet_book, carriage_hours, carriage_wear, households_cohort, households_orders_pack, land_bid_year, merchants
-from . import merchants_book, merchants_plan, plot_means, producers, rule_sets, state_budget, state_store, tool_wear, unit_cost
+from . import merchants_book, merchants_plan, plot_means, plot_spare, producers, rule_sets, state_budget, state_store, tool_wear, unit_cost
 from .cohort_reads import populated_tiles
 from .cohort_order_figures import order_figures
 from .cohort_store import table_of
@@ -68,6 +68,8 @@ def cohort_orders(setup, record, view, ledger, order_book, own_options=None) -> 
     rows = OrderRows(order_book, HOUSEHOLD)
     ground, margins = land_bid_year.ground_of(setup, record) if own_options else None, {}      # the ground goods and sellers, and the best crop margin by tile, are the same for every cohort
     planned_of = {}          # the money each cohort placed in bids, written to the table once all are known
+    beside = (plot_spare.goods_beside(own_options, setup.recipes)
+              if own_options and rule_sets.of(setup).plot_keeps_what_it_makes_beside() else ())
     for cohort in cohorts:
         orders = made[cohort.agent_id]
         tool_bids = tool_bids_of[cohort.agent_id]
@@ -81,6 +83,9 @@ def cohort_orders(setup, record, view, ledger, order_book, own_options=None) -> 
                 ground, margins))
         rows.bids_from(orders.bids)
         rows.offers_from(orders.offers)
+        if beside:
+            rows.offers_from(plot_spare.offers(cohort.agent_id, cohort.tile, plot_means.held_of(view, cohort.agent_id, cohort.tile, beside),
+                                               lambda good: view.area_of(good, cohort.tile)))
         funds.extend(orders.funds_offers)
     households_cohort.set_column(record.cohorts, "planned_spending", planned_of)
     rows.write()

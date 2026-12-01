@@ -142,7 +142,7 @@ def at_one_price(context, good: str, area: str, last_price, bids: list, offers: 
     buyers = goods_market.Buyers(bids, last_price)
     curves, posted = stock_supply.curves_and_posted(context.setup, context.record, context.view, good, offers, context.stock_floor)
     found = clearing_price(buyers, curves, posted)
-    price = price_step.within_a_years_move(found, price_moved_from(last_price, curves, buyers))
+    price = context.price_move(found, price_moved_from(last_price, curves, buyers))
     if price is None or not price > 0.0:
         return offers, goods_market.clear_at_one_price(bids, offers, good, area, context.setup.currency_id, last_price, buyers)
     top = bid_top_at(buyers.bids, price) if price == found else None      # a price the year's move holds is no step in the wants

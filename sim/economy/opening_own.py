@@ -8,7 +8,7 @@ sized to that demand, so the opening iterates it (`_settle_income` in opening.py
 import math
 from typing import Dict, Mapping, Optional, Tuple
 
-from . import household_grinding, household_hours_year, households_orders, households_own, households_work, labour_ask_floor, labour_supply, opening_resting, titles_plots, year_goods
+from . import household_grinding, household_hours_year, households_orders, households_own, households_work, labour_ask_floor, labour_supply, opening_resting, rule_sets, titles_plots, year_goods
 from .household_work_year import has_hearth
 from .types import GoodId
 
@@ -150,8 +150,8 @@ class OwnPlots:
         if cohort.agent_id not in self.kept_at_home:
             tile = setup.tiles.get(cohort.tile)
             held = self.held.get(cohort.agent_id, 0.0)
-            plan = households_own.hours_for_own_plan(cohort, self.options, tile.fertility if tile else 0.0, setup.recipes,
-                                                     setup.land_per_run, held)
+            plan = rule_sets.of(setup).plot_plan_hours_kept(households_own.hours_for_own_plan(
+                cohort, self.options, tile.fertility if tile else 0.0, setup.recipes, setup.land_per_run, held))
             schedule = household_hours_year.cohort_plot_schedule(
                 setup, cohort, cohort.working_people * setup.working_hours_per_year, priced, self.options, held,
                 self.hectares_per_hour)

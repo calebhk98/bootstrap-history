@@ -17,7 +17,7 @@ from .goods_production_reads import hours_hired_of
 from .plan_table import plan_sums
 from .staffed_runs import staffed_runs
 
-QUANTITY, REFERENCE_PRICE, BUDGET = 0, 2, 4      # columns of a plan's bid figures (plan_table.BidColumns)
+QUANTITY, REFERENCE_PRICE, BUDGET, TOP = 0, 2, 4, 5      # columns of a plan's bid figures (plan_table.BidColumns)
 
 
 def runs_the_hours_make(ordered_runs: float, most_runs: float, staffed: Optional[float]) -> float:
@@ -45,13 +45,41 @@ def budgets_by_value(values: np.ndarray, owner: np.ndarray, coin_of_owner: np.nd
     return np.maximum(0.0, coin_of_owner[owner]) * share
 
 
-def leave_as_planned(_setup, _record, _view, _plans, _ledger) -> None:
+def headroom(quantities: np.ndarray, prices: np.ndarray, tops: np.ndarray) -> np.ndarray:
+    """What each order is worth above the price it is reckoned at: its units times the most a unit is bid for less that
+    price; nothing for an order with no top or a top under its price."""
+    above = np.where(np.isfinite(tops), np.maximum(0.0, tops - prices), 0.0)
+    return quantities * above
+
+
+def spare_by_value(values: np.ndarray, _headroom: np.ndarray, owner: np.ndarray, coin_of_owner: np.ndarray) -> np.ndarray:
+    """`budgets_by_value`: the owner's coin, what is left over its orders' cost with it, split by the orders' value."""
+    return budgets_by_value(values, owner, coin_of_owner)
+
+
+def spare_by_worth(values: np.ndarray, worth_above: np.ndarray, owner: np.ndarray, coin_of_owner: np.ndarray) -> np.ndarray:
+    """Each order's budget: what it costs at the price it is reckoned at (cut alike where the owner's coin is short of
+    its orders' cost), and a share of the coin left over by what the order is still worth above that price
+    (`worth_above`, `headroom`), so an input that cost next to nothing can be paid for at what it is worth. Where none
+    of an owner's orders has any headroom the coin left over goes by value (`budgets_by_value`)."""
+    coin = np.maximum(0.0, coin_of_owner)
+    cost = np.bincount(owner, weights=values, minlength=len(coin))
+    covered = np.divide(coin, cost, out=np.ones_like(coin), where=cost > coin)
+    spare = np.maximum(0.0, coin - cost)
+    room = np.bincount(owner, weights=worth_above, minlength=len(coin))
+    by_worth = np.divide(worth_above, room[owner], out=np.zeros_like(values), where=room[owner] > 0.0)
+    by_value = np.divide(values, cost[owner], out=np.zeros_like(values), where=cost[owner] > 0.0)
+    return values * covered[owner] + spare[owner] * np.where(room[owner] > 0.0, by_worth, by_value)
+
+
+def leave_as_planned(_setup, _record, _view, _plans, _ledger, _split=spare_by_value) -> None:
     """The search rule set's orders stay as the plan made them."""
 
 
-def resize_to_hired_hours(setup, record, view, plans, ledger) -> None:
+def resize_to_hired_hours(setup, record, view, plans, ledger, split=spare_by_value) -> None:
     """Re-size the input orders of `plans` (in place) to the runs each producer's hired hours make, and split the coin
-    it has for its runs (plant_coin.py) over them; the plan's budget totals are worked out again."""
+    it has for its runs (plant_coin.py) over them as `split` does (`spare_by_value`, `spare_by_worth`); the plan's
+    budget totals are worked out again."""
     bids = plans.bids
     if not len(bids.position):
         return
@@ -71,5 +99,6 @@ def resize_to_hired_hours(setup, record, view, plans, ledger) -> None:
     coin = np.zeros(len(ids))
     held = book.balances_of([ids[place] for place in places], setup.currency_id).tolist()
     coin[places] = [plant_coin.coin_for_runs(setup, record, view, store[ids[place]], amount) for place, amount in zip(places, held)]
-    figures[:, BUDGET] = budgets_by_value(figures[:, QUANTITY] * figures[:, REFERENCE_PRICE], owner, coin)
+    figures[:, BUDGET] = split(figures[:, QUANTITY] * figures[:, REFERENCE_PRICE],
+                               headroom(figures[:, QUANTITY], figures[:, REFERENCE_PRICE], figures[:, TOP]), owner, coin)
     plans.budget_total, plans.outlay_total = plan_sums(plans.wage_line, np.ascontiguousarray(figures[:, BUDGET]), plans.bid_start)

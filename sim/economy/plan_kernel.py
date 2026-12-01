@@ -100,12 +100,13 @@ def stock_runs(sales, yield_factor, variable, made, made_value, stock, price, co
 @njit(**KERNEL)
 def plan_rows(recipe_row, tile_row, capacity, yield_factor, rent, land_cap, sales, last_runs, staffed, idle, held_expected,
               cash, stock, hours_scale, tools, slot_goods, slot_trades, inputs, outputs, revenue_outputs, labour_hours, price, offered, cleared, wage,
-              area_of, spread, change_share, clearing_years, cover, coin_charge):
+              area_of, spread, change_share, clearing_years, cover, coin_charge, worth_alone=False):
     """(runs, wanted, wage line, labour hours, labour ceilings, bid good, bid quantity, bid price, bid budget, bid ceiling): the labour pair
     by row and trade slot (hours NaN where the trade is not bid for), the bids by row and need, in the order the plan makes them (the
     good is -1 where the row has no such bid).
     The sums are added as `producers.plan` adds them (plan_sums.py). `coin_charge` is the share of what a run pays in
-    advance (inputs and hours) that its coin costs (coin_cost.py; nothing under the search rule set)."""
+    advance (inputs and hours) that its coin costs (coin_cost.py; nothing under the search rule set). `worth_alone`: an input's
+    ceiling is reckoned alone (input_worth.py)."""
     count, good_slots = held_expected.shape
     trade_slots = slot_trades.shape[1]
     bid_width = tools.bid_goods.shape[1]
@@ -188,5 +189,5 @@ def plan_rows(recipe_row, tile_row, capacity, yield_factor, rent, land_cap, sale
         # the wages are committed by the time the inputs are bought: the inputs share the margin and the wages
         place_bids(row, recipe, tile, runs, max(cash[row], 0.0) - runs * labour_cost, revenue / ratio - market_cost - rent[row], market_cost,
                    stock, market, slot_goods, inputs, tools, labour_hours, hours_scale, wage, good_out, quantity_out, price_out, budget_out,
-                   worth_out, wanted_at, placed, order_place, terms)
+                   worth_out, wanted_at, placed, order_place, terms, worth_alone)
     return runs_out, wanted_out, line_out, hours_out, ceiling_out, good_out, quantity_out, price_out, budget_out, worth_out

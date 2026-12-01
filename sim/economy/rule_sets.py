@@ -12,9 +12,9 @@ import numpy as np
 from sim.labour.api import clear_labour_at_one_wage, clear_labour_by_search
 
 from . import (basket_counted, close_pack, coin_cost, durable_stock, goods_clear_one_price, goods_good_clear, goods_respend_year, households_store,
-               input_orders_after_hiring, labour_demand, land_bid,
+               input_orders_after_hiring, input_worth, labour_ask_floor, labour_demand, land_bid,
                making_cost_alone, merchant_expectations, merchant_route_shares, merchant_stuck_stock, merchant_volume_news, merchant_wage_loans, need_mix_prices, opening_issuer_coin,
-               opening_recipe_shares, outside_option_step, plot_hours_value, plot_means, price_step,
+               opening_recipe_shares, outside_option_step, plot_hours_value, plot_means, plot_plan, plot_spare, price_step,
                rate_step, servant_hours_counted, spin_up_coin, spin_up_migration, spin_up_seats, spin_up_stop, spin_up_trim, spin_up_valued, stock_supply,
                unkept_goods)
 from .setup import DEFAULT_RULE_SET as SEARCH
@@ -67,8 +67,14 @@ class RuleSet:
     store_gap_share: Callable           # () -> the share of the gap between the store of wealth a holder has and the one it wants that it closes in a year (None: the whole gap, once beyond a band; households_store.py)
     need_mix_on_usual_prices: Callable  # () -> whether a household chooses the mix of goods within a need on what each has usually cost, where not on the prices on offer (need_mix_prices.py)
     untraded_quote_step: Callable       # (the quote of a market that traded nothing, last year's price) -> the price the quote is remembered at (price_step.py)
+    years_price_move: Callable          # (a market's clearing price, the price the year's move is measured from) -> the year's price (price_step.py)
+    input_top_reckoned_alone: Callable  # () -> whether the most a producer bids for an input is what its run would pay for that input alone, where not a rise shared with the run's other inputs (input_worth.py)
+    input_coin_split: Callable          # (each input order's cost, what each is worth above it, its owner, each owner's coin) -> the orders' budgets (input_orders_after_hiring.py)
     recipe_shares_of_a_good: Callable   # (what a unit of a good costs by each recipe that makes it, cheapest first) -> the share of the good each makes at the opening (None: the cheapest alone; opening_recipe_shares.py)
     plot_keeps_its_plant: Callable      # () -> whether a household keeps the plant its plot's runs tie up (a plough team) as it keeps its tools (plot_means.py, tool_wear.plant_stock_wanted)
+    plot_keeps_what_it_makes_beside: Callable   # () -> whether a household books what its plot's crops make besides them (the straw of its grain), offers it, and leaves what is unsold (plot_spare.py)
+    plot_plan_hours_kept: Callable      # (the hours a household's own-plot plan takes) -> the hours of them kept back from hired work whatever the wage (plot_plan.py)
+    wage_floor_of_a_worker: Callable    # (priced needs, plot options, fertility, a worker's hours, people a worker keeps, hectares an hour takes by recipe, hectares held, the state's share by good) -> the least a worker sells his year for (labour_ask_floor.py)
     plot_means_top: Callable            # (a recipe a plot works, the goods' specs, the wage an hour of it earns) -> {good: the most a unit of its tools or plant is worth to the household} (plot_means.py)
     stock_floor_price: Callable         # (the reservation a seller posted for its stock) -> the price under which its supply curve keeps every unit (stock_supply.py)
     spin_up_coin_wear: Callable         # (coin's declared wear share, whether the economy is settling, the coin stock, coin the mint struck this year net of melting) -> the share of each holding that wears this year (spin_up_coin.py)
@@ -138,8 +144,14 @@ RULE_SETS: Dict[str, RuleSet] = {
                     spin_up_seats=spin_up_seats.by_masters,
                     spin_up_valued=spin_up_valued.at_the_opening_prices,
                     untraded_quote_step=price_step.as_found,
+                    years_price_move=price_step.within_a_years_move,
+                    input_top_reckoned_alone=input_worth.reckoned_with_the_others,
+                    input_coin_split=input_orders_after_hiring.spare_by_value,
                     recipe_shares_of_a_good=opening_recipe_shares.cheapest_takes_all,
                     plot_keeps_its_plant=plot_means.plant_left_to_hand,
+                    plot_keeps_what_it_makes_beside=plot_spare.left_on_the_field,
+                    plot_plan_hours_kept=plot_plan.kept_whatever_the_wage,
+                    wage_floor_of_a_worker=labour_ask_floor.wage_floor_per_worker_year,
                     plot_means_top=plot_means.means_at_any_price,
                     stock_floor_price=stock_supply.kept_under_the_carrying_value,
                     spin_up_coin_wear=spin_up_coin.as_declared,
@@ -178,8 +190,14 @@ RULE_SETS: Dict[str, RuleSet] = {
                       spin_up_seats=spin_up_seats.open_while_settling,
                       spin_up_valued=spin_up_valued.at_the_years_prices,
                       untraded_quote_step=price_step.as_found,
+                      years_price_move=price_step.from_a_share_of_the_clearing_price,
+                      input_top_reckoned_alone=input_worth.reckoned_alone,
+                      input_coin_split=input_orders_after_hiring.spare_by_worth,
                       recipe_shares_of_a_good=opening_recipe_shares.shared_by_cost,
                       plot_keeps_its_plant=plot_means.plant_kept_as_tools_are,
+                      plot_keeps_what_it_makes_beside=plot_spare.kept_and_offered,
+                      plot_plan_hours_kept=plot_plan.left_to_the_wage,
+                      wage_floor_of_a_worker=labour_ask_floor.worth_on_the_plot_per_worker_year,
                       plot_means_top=plot_means.worth_of_means,
                       stock_floor_price=stock_supply.kept_under_the_carrying_value,
                       spin_up_coin_wear=spin_up_coin.no_more_than_struck_while_settling,

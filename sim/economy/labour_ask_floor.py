@@ -123,6 +123,23 @@ def wage_floor_per_worker_year(priced: Sequence[PricedNeed], options: Mapping[st
                                                           people_per_worker, hectares_per_hour, hectares_held))
 
 
+def worth_on_the_plot_per_worker_year(priced: Sequence[PricedNeed], options: Mapping[str, Sequence[Option]],
+                                      fertility: float, hours_per_worker_year: float, people_per_worker: float,
+                                      hectares_per_hour: Mapping[str, float], hectares_held: Optional[float] = None,
+                                      share_by_good: Optional[Mapping[str, float]] = None) -> float:
+    """The least a worker with a plot sells his year for: what the hours would add on the plot, whatever his
+    household's needs cost. A household that cannot buy its floors at the wage on offer is no better fed for refusing
+    it, and a floor at the cost of its needs leaves the hands of a dear, poor tile unhired year after year. Where the
+    plot adds nothing (no land held, no fertility) the classical floor stands (`wage_floor_per_worker_year`): a floor
+    of nothing is no floor."""
+    opportunity = plot_return_per_hour(priced, options, fertility, hours_per_worker_year, people_per_worker,
+                                       hectares_per_hour, hectares_held, share_by_good) * max(0.0, hours_per_worker_year)
+    if opportunity > 0.0:
+        return opportunity
+    return wage_floor_per_worker_year(priced, options, fertility, hours_per_worker_year, people_per_worker, hectares_per_hour,
+                                      hectares_held, share_by_good)
+
+
 def hectares_per_hour_by_recipe(recipes, land_per_run: Mapping[str, float]) -> Dict[str, float]:
     """Land one hour of each recipe's work takes at the recipe's own intensity."""
     per_hour: Dict[str, float] = {}
@@ -133,9 +150,11 @@ def hectares_per_hour_by_recipe(recipes, land_per_run: Mapping[str, float]) -> D
     return per_hour
 
 
-def ask_floor_by_tile(setup, record, view, options: Mapping[str, Sequence[Option]]) -> Dict[str, float]:
-    """Per tile, the wage floor of one worker (wage_floor_per_worker_year): each cohort's, on the land it holds
-    (titles_plots.hectares_held, as the hours schedule reads it), averaged by working people."""
+def ask_floor_by_tile(setup, record, view, options: Mapping[str, Sequence[Option]], floor_of_a_worker=None) -> Dict[str, float]:
+    """Per tile, the wage floor of one worker (`floor_of_a_worker`, wage_floor_per_worker_year where none is given):
+    each cohort's, on the land it holds (titles_plots.hectares_held, as the hours schedule reads it), averaged by
+    working people."""
+    floor_of_a_worker = wage_floor_per_worker_year if floor_of_a_worker is None else floor_of_a_worker
     floors: Dict[str, float] = {}
     hectares_per_hour = hectares_per_hour_by_recipe(setup.recipes, setup.land_per_run)
     held = titles_plots.hectares_held(setup, record)
@@ -149,11 +168,11 @@ def ask_floor_by_tile(setup, record, view, options: Mapping[str, Sequence[Option
         working_people, people = store.floats("working_people", rows), store.floats("people", rows)
         working = sum(working_people)
         if working <= 0.0:
-            floors[tile] = wage_floor_per_worker_year(tile_need_prices(setup, view, tile), options, fertility, setup.working_hours_per_year, 1.0,
+            floors[tile] = floor_of_a_worker(tile_need_prices(setup, view, tile), options, fertility, setup.working_hours_per_year, 1.0,
                                                       hectares_per_hour, 0.0, setup.harvest_share_by_good)
             continue
         signatures = household_work_year.signatures_of(record, store, rows, buying=False)
-        floors[tile] = sum(working_people[place] * wage_floor_per_worker_year(
+        floors[tile] = sum(working_people[place] * floor_of_a_worker(
             household_work_year.priced_basket_of(setup, view, tile, signatures[place]), options, fertility, setup.working_hours_per_year,
             people[place] / working_people[place], hectares_per_hour, held.get(store.ids[row], 0.0) / working_people[place],
             setup.harvest_share_by_good)

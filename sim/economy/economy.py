@@ -26,7 +26,7 @@ from .money_audit import MoneyAudit, year_report
 from .flow_rates import flow_imbalance
 from .entry_year import close_idle_producers, open_entrants, restake_owners
 from . import capital_year, household_offers_year, land_bid_year, land_lease_year, lend_requests, title_sales_year
-from . import plot_means
+from . import plot_means, plot_spare
 from .households_own import (hours_for_own_plan, own_production, own_production_options, plot_hectares)
 from . import flight_step, households_cohort, trade_wages
 from .labour_inputs import labour_context
@@ -271,7 +271,8 @@ class Economy:
             engine.bids_from(orders.bids)
             engine.offers_from(orders.offers)
         engine.write()
-        rule_sets.of(setup).input_orders_after_hiring(setup, record, view, plans, ledger)
+        rules = rule_sets.of(setup)
+        rules.input_orders_after_hiring(setup, record, view, plans, ledger, rules.input_coin_split)
         plan_table.write_bids(plans, order_book)
         land_bid_year.write_firm_land_bids(setup, record, view, plans.wanted_runs_by_id(), plans.budget_total_by_id(), order_book)
         funds = capital_year.before_lending(setup, record, view, ledger, funds, view.year, inputs.institutions)   # holders sell shares and loans; depositors run on banks
@@ -312,6 +313,7 @@ class Economy:
         restake_owners(setup, record, close_view, arrays)
         extraction = sites.extraction_by_tile(record, setup)
         close_idle_producers(setup, record)
+        self._leave_what_plots_did_not_sell(close_view)
         wear_and_spoilage(setup, record, inputs.durable_users)
         level = remember_basket_price_level(setup, record)
         record.memory.advance_year()
@@ -354,12 +356,13 @@ class Economy:
         plan, held, options = {}, self.hectares_held(), self.own_plot_options()
         means = plot_means.plot_goods(options, self.setup.recipes)
         store = table_of(self.record.cohorts)
+        kept = rule_sets.of(self.setup).plot_plan_hours_kept
         for cohort in store.figures(store.order(), with_plan=True):
             cohort_id = cohort.agent_id
             tile = self.setup.tiles.get(cohort.tile)
-            plan[cohort_id] = hours_for_own_plan(cohort, options, tile.fertility if tile else 0.0,
-                                                 self.setup.recipes, self.setup.land_per_run, held.get(cohort_id, 0.0),
-                                                 plot_means.held_of(view, cohort_id, cohort.tile, means))
+            plan[cohort_id] = kept(hours_for_own_plan(cohort, options, tile.fertility if tile else 0.0,
+                                                      self.setup.recipes, self.setup.land_per_run, held.get(cohort_id, 0.0),
+                                                      plot_means.held_of(view, cohort_id, cohort.tile, means)))
         self._work_hours = household_offers_year.decide(self.setup, self.record, view, everyone)
         return plan, self._work_hours
 
@@ -385,6 +388,7 @@ class Economy:
         held = self.hectares_held()
         offered = sold_hours_by_worker(offers)
         grown_steps = []       # a cohort's grown goods are one batch; the batches are posted together, in cohort order
+        with_beside = rule_sets.of(setup).plot_keeps_what_it_makes_beside()
         store = table_of(record.cohorts)
         spare_ids, spare_hours, grown_ids, grown_goods = [], [], [], []      # the ledger's figures, written in blocks once all cohorts are done
         for cohort in store.figures(store.order()):
@@ -397,7 +401,7 @@ class Economy:
                                                  (tile.fertility if tile else 0.0) * harvest_factor,
                                                  setup.basket_for(cohort.tile), setup.land_per_run,
                                                  held.get(cohort.agent_id, 0.0), hours_used,
-                                                 plot_means.held_of(view, cohort_id, cohort.tile, means))
+                                                 plot_means.held_of(view, cohort_id, cohort.tile, means), with_beside)
             if hours_used:
                 ledger.own_plot_hours[cohort_id] = hours_used
             spare_ids.append(cohort_id)
@@ -413,6 +417,17 @@ class Economy:
         ledger.spare_hours.set_many(spare_ids, np.array(spare_hours, dtype=np.float64))
         ledger.grown.replace_many(grown_ids, grown_goods)
         post_in_order(record.book, grown_steps)
+
+    def _leave_what_plots_did_not_sell(self, view) -> None:
+        """What households' plots made besides their crops and nobody bought leaves the book (plot_spare.left_unsold)."""
+        setup, record = self.setup, self.record
+        goods = plot_spare.goods_beside(self.own_plot_options(), setup.recipes) if rule_sets.of(setup).plot_keeps_what_it_makes_beside() else ()
+        if not goods:
+            return
+        store = table_of(record.cohorts)
+        steps = [((), plot_spare.left_unsold(cohort.agent_id, cohort.tile, plot_means.held_of(view, cohort.agent_id, cohort.tile, goods)))
+                 for cohort in store.figures(store.order())]
+        post_in_order(record.book, steps)
 
     def _service_loans(self, year: int) -> Dict[str, float]:
         """Payments due at the year's end, out of the year's sales: before carriage, taxes and the owners'

@@ -35,7 +35,8 @@ def clear_markets(setup, record, view, arrays, costs, markets: Sequence[tuple]) 
         for offer in offers:
             orders.add_offer(offer)
     rules = rule_sets.of(setup)
-    context = ClearingContext(setup, record, view, orders, arrays, costs, rules.stock_floor_price, rules.untraded_quote_step)
+    context = ClearingContext(setup, record, view, orders, arrays, costs, rules.stock_floor_price, rules.untraded_quote_step,
+                              rules.years_price_move)
     found = {}
     for good in sorted({market[0] for market in markets}):
         for each in rule_sets.of(setup).goods_clearing(context, good, record.book.good_number(good)):

@@ -339,13 +339,15 @@ def limited_goods(recipes: Mapping[str, Recipe], by_limits, land_per_run: Option
     return limited
 
 
-def fit_to_supply(setup, record, land_per_run: Optional[Mapping[str, float]] = None) -> None:
+def fit_to_supply(setup, record, land_per_run: Optional[Mapping[str, float]] = None,
+                  outside: Optional[Mapping[str, float]] = None) -> None:
     """Hold the producers that use a good only deposits supply (or only what they supply, down the chain) to the
     supply the placed producers make: where their inputs (and plant wear) would take more, every user's capacity
     and expected sales are cut by the same share, so no processor opens larger than the ore its tiles can feed and
     no smelter larger than the charcoal the timber can burn. A user of the good that something unbound also makes
-    is not held. With `land_per_run` what only land makes is held too (`limited_goods`). The producers' figures are
-    packed once and the sweeps run on the arrays (`held_sales`)."""
+    is not held. With `land_per_run` what only land makes is held too (`limited_goods`). `outside` is what is supplied
+    of each good besides the producers' runs (plot_spare.made_by_plots). The producers' figures are packed once and
+    the sweeps run on the arrays (`held_sales`)."""
     by_limits = sites.limits_by_recipe(setup.site_limits)
     fixed = sorted(limited_goods(setup.recipes, by_limits, land_per_run))
     producers = sorted(record.producers.items())
@@ -365,7 +367,8 @@ def fit_to_supply(setup, record, land_per_run: Optional[Mapping[str, float]] = N
             used[row, column] = recipe.hard_inputs.get(good, 0.0)
             if recipe.plant_life_years > 0.0:
                 upkeep[row, column] = recipe.plant_goods.get(good, 0.0) / recipe.plant_life_years
-    factors = held_sales(sales, yield_factor, made, used, upkeep)
+    beside = np.array([float((outside or {}).get(good, 0.0)) for good in fixed])
+    factors = held_sales(sales, yield_factor, made, used, upkeep, beside)
     for column, (_id, producer) in enumerate(producers):
         if factors[column] != 1.0:
             producer_table.set_fields(record.producers, _id, capacity_runs=capacity[column] * factors[column],
@@ -373,7 +376,7 @@ def fit_to_supply(setup, record, land_per_run: Optional[Mapping[str, float]] = N
 
 
 def held_sales(sales: np.ndarray, yield_factor: np.ndarray, made: np.ndarray, used: np.ndarray,
-               upkeep: Optional[np.ndarray] = None) -> np.ndarray:
+               upkeep: Optional[np.ndarray] = None, outside: Optional[np.ndarray] = None) -> np.ndarray:
     """The share of its sales each producer is held to: `sales` are the runs worked, `made[good, producer]` what a run
     of the producer supplies of a good (at its `yield_factor`), `used[good, producer]` what a run takes of it as an input
     and `upkeep[good, producer]` what the wear of its plant takes of it a run (both zero for a producer not held by that good).
@@ -381,14 +384,15 @@ def held_sales(sales: np.ndarray, yield_factor: np.ndarray, made: np.ndarray, us
     first and the input users share what is left, each cut by the same share; only where the supply does not cover
     the upkeep are the plants cut. A maker whose plant is made with its own output down the chain (a kiln built with
     the iron its charcoal smelts) is otherwise cut for its plant each time its users are cut for its output, round
-    the loop to nothing. The sweeps repeat until none is cut (a chain of holds settles stage by stage)."""
+    the loop to nothing. The sweeps repeat until none is cut (a chain of holds settles stage by stage).
+    `outside[good]` is what is supplied of a good besides the producers' runs (what households' plots make with their crops)."""
     factors = np.ones(sales.shape[0])
     sales = sales.copy()
     upkeep = np.zeros(used.shape) if upkeep is None else upkeep
     for _sweep in range(2 * CEILING_SWEEPS):
         held = False
         for row in range(made.shape[0]):
-            supply = math.fsum((sales * yield_factor * made[row]).tolist())
+            supply = math.fsum((sales * yield_factor * made[row]).tolist()) + (0.0 if outside is None else float(outside[row]))
             users, plants = used[row] > 0.0, upkeep[row] > 0.0
             wanted = math.fsum((sales[users] * used[row][users]).tolist())
             kept_up = math.fsum((sales[plants] * upkeep[row][plants]).tolist())

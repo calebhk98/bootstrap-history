@@ -17,11 +17,12 @@ class ClearingContext:
     """The year's clearing: the records, the order tables (`orders`), the year arrays and the sellers' costs."""
 
     def __init__(self, setup, record, view, orders, arrays, costs, stock_floor=stock_supply.kept_under_the_carrying_value,
-                 untraded_quote_step=price_step.as_found):
+                 untraded_quote_step=price_step.as_found, price_move=price_step.within_a_years_move):
         self.setup, self.record, self.view = setup, record, view
         self.orders, self.arrays, self.costs = orders, arrays, costs
         self.stock_floor = stock_floor      # (the reservation a seller posted) -> the price under which its stock curve keeps every unit
         self.untraded_quote_step = untraded_quote_step      # (an untraded market's quote, last year's price) -> the quote it remembers
+        self.price_move = price_move        # (a market's clearing price, the price its year's move is measured from) -> the year's price
         self._agent_ranks = self._tile_ranks = None
         self._rates = {}
         self._area_rates, self._area_rates_known = numpy.zeros(0), numpy.zeros(0, dtype=numpy.bool_)

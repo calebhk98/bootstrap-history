@@ -14,7 +14,7 @@ from typing import Dict, List, Mapping, Optional, Tuple
 from sim.constants import declare
 
 from sim.world.need_basket import Basket
-from . import plot_means
+from . import plot_means, plot_spare
 from .households_cohort import Cohort
 from .types import EDGE_PRODUCTION, GoodId, GoodsMove, Recipe
 
@@ -82,13 +82,14 @@ def own_production(cohort: Cohort, idle_hours: float, options: Mapping[str, List
                    recipes: Mapping[str, Recipe], fertility: float, basket: Basket,
                    land_per_run: Optional[Mapping[str, float]] = None, hectares_held: float = 0.0,
                    hours_used: Optional[Dict[str, float]] = None,
-                   held_goods: Optional[Mapping[GoodId, float]] = None
+                   held_goods: Optional[Mapping[GoodId, float]] = None, with_what_is_made_beside: bool = False
                    ) -> Tuple[List[GoodsMove], Dict[GoodId, float], Dict[str, float]]:
     """(moves booking what it grew, goods grown, need units grown) for one cohort's idle hours. It grows
     only on land it holds (owned or leased): `hectares_held` is shared among the needs in turn, and a
     cohort with none grows nothing. `hours_used`, if given, is filled with the hours worked by recipe. With
     `held_goods` (the cohort's stock of tools, their fallbacks and plant) a short tool, team or plant asks more hours
-    for the same crop (plot_means); without it the means are taken as held."""
+    for the same crop (plot_means); without it the means are taken as held. `with_what_is_made_beside`: the moves
+    also book what each crop's recipe makes besides it (plot_spare.made_beside); those goods are not among the grown."""
     land_per_run = land_per_run or {}
     hectares_left = max(0.0, hectares_held)
     moves: List[GoodsMove] = []
@@ -122,6 +123,10 @@ def own_production(cohort: Cohort, idle_hours: float, options: Mapping[str, List
         grown[good] = grown.get(good, 0.0) + quantity
         units[need.need_id] = units.get(need.need_id, 0.0) + made_units
         moves.append(GoodsMove(EDGE_PRODUCTION, cohort.agent_id, good, cohort.tile, quantity, "grown for itself"))
+        if with_what_is_made_beside:
+            beside = plot_spare.made_beside(recipe, good, quantity, plot_spare.grown_for_needs(options))
+            moves.extend(GoodsMove(EDGE_PRODUCTION, cohort.agent_id, other, cohort.tile, amount, "made with the crop")
+                         for other, amount in beside.items())
     return moves, grown, units
 
 

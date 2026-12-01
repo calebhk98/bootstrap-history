@@ -57,7 +57,7 @@ def labour_context(setup, record, view, carriage, inputs, own_plot_options=None,
     `outside` is `outside_option_by_tile` when the caller already has it for this record and view."""
     if outside is None:
         outside = outside_option_by_tile(setup, record, view)
-    plot = ask_floor_by_tile(setup, record, view, own_plot_options or {})
+    plot = ask_floor_by_tile(setup, record, view, own_plot_options or {}, rule_sets.of(setup).wage_floor_of_a_worker)
     subsistence = {labour_area(tile): cost for tile, cost in outside.items()}
     taxed = flight_routes.taxed_share_by_area(inputs.taxed_share_by_tile)
     return CoreInputs(
