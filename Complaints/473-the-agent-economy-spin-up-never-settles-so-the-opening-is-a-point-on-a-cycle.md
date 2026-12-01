@@ -3105,9 +3105,11 @@ hours a worker, and buy wheat at several times the hours of wage a kilogram that
   `scarcity-multiple-on-clearing` and read on the trial over eight runs: no member passes, the median member ends an
   eighth short of its food, and output and hired hours swing by tens of hundredths a year with plough teams the good
   that moves them. It is not merged and stays shelved, now on a reading where food was at stake.
-- Teams are short in the first two decades and their price climbs several-fold before herds catch up: the opening
-  still sizes mills, herds and plots on figures the first year does not bear out (mills open with years of flour in
-  store and run at a third).
+- Plough teams swing once, slowly. The herds open with no straw or salt in hand and in the first year make a
+  fraction of what their hired hands could; teams are then short, their price climbs for a dozen years to several
+  times its opening level, the herds over-build, and by year thirty the price is under its opening level
+  (`probes/team_balance_probe.py`, `recipe_makers_probe.py`, `goods_by_year.py`). The trial's hungry years sit in
+  that swing. The mills are the other mismatch of the opening: years of flour in store, running at a third.
 - A dead labour market's remembered wage follows its floor without bound; the classical floor still stands for the
   landless.
 - The work households do for themselves (`household_work_year`, hand grinding among it) takes nearly as many hours
