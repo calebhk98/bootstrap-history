@@ -2882,6 +2882,27 @@ the money of better-off households going on dearer food and drink, clothing and 
 ceiling on implements alone collapses the economy, because the opening is built for the old demand and the freed
 coin has nowhere to go.
 
+**Three trials of the demand, none kept** (data changes only, in a pinned checkout; each replayed for a few
+decades with the handoff's `probes/saved_rows_replay.py` and households' buying summed by need):
+- The ceiling on implements of Update 51 again. Households' steel falls to a few kilograms a head, and the freed
+  spending goes to fuel, which becomes over two fifths of what households buy and cannot be supplied; spending falls
+  year after year while households keep their coin, and hired hours halve.
+- The same with an upper level on warmth as well, at five thirds of its floor (Allen's respectable basket against
+  his bare-bones one). The spending moves to clothing and medicine, which cannot be supplied either; the same
+  winding down, with the food price spiking in some years.
+- The same with servants' hours given a share of surplus. Households hire every hour of household work there is
+  in the first year, the need is full, and the economy winds down faster.
+What the three show together: with steel and fuel at sourced levels every want is soon full, and this England has
+more hours than wants. Households do not take leisure (`households_hours_offered.py`: every hour the plot and the
+household's own work leave is offered), so the hours no one has a use for become idle hours and falling wages, and
+the coin no one can spend stays with households. Food is under a tenth of what households buy in the market here,
+against about three quarters of an ordinary household's whole budget in Horrell's table, plot food included or not
+it is far below; and a kilogram of iron costs a few hours of work here against most of a day in the one price found
+(Update 51). So the steel is where labour goes that farming and the crafts took in the England of the sources: the
+recipes' hours a unit are too few, or the wants too few, by a wide margin, and the needs cannot be set from sources
+until the hours are. That is a data audit of labour a unit against sourced prices in days of work, and it comes
+before the needs.
+
 **Where this leaves the complaint.** The yearly rules that jumped in the merchant, the household mix, the store of
 wealth and the bid for ground are gradual; two float knife-edges are closed; the price level no longer reads
 quotes. England still does not rest: it runs a long growth from an undersized opening into a demand for steel and

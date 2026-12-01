@@ -715,14 +715,19 @@ go on.
 - A ceiling on implements alone collapses the economy (Update 51).
 
 **The order from here.**
-1. The demand. Give spending above subsistence somewhere the sources name (dearer food and drink, clothing,
-   servants) and bring implements down to what an iron-a-head figure allows, in `data/world/needs.json`, each figure
-   with its source (`Complaints/reports/research-household-spending-above-subsistence.md`,
-   `research-fuel-and-iron-per-head.md`). The food need tops out in wheat-equivalent kilograms and servants' hours
-   have no share of surplus, so both need a change of form and not only a number. Do it with the opening: the
-   opening's own demand has to give the same spending as the first year's, or the first years are spent moving from
-   one to the other (that is what Update 51's ceiling ran into). Check with `--convergence`, with the ensemble's
-   medians and trends, and with the research notes' figures a head.
+1. Labour a unit, then the demand. Three data trials (Update 52) show that with implements and fuel at sourced
+   levels every want fills and the economy has more hours than wants: it winds down, coin idle with households.
+   Food is a small part of what households buy and iron costs a few hours a kilogram, where the sources have food
+   at three quarters of a budget and iron at most of a day. So first audit what goods cost in hours against sourced
+   prices in days of work (grain, cloth, iron, fuel: `research-fuel-and-iron-per-head.md` section 6 has one price,
+   `research-household-spending-above-subsistence.md` the budget shares; Allen's baskets with a labourer's wage give
+   more), and correct the recipes' hours with sources. Then set the needs: implements and warmth with upper levels
+   (the tried patch and the five-thirds multiple), the freed spending to what the sources name. Two things the data
+   cannot say yet and need a rule each: paying more for food without eating more (the food need tops out in
+   wheat-equivalent kilograms), and offering fewer hours when every want is full (households offer every hour;
+   Allen and Weisdorf's paper is about exactly that choice). Do the demand with the opening: the opening's own
+   demand has to give the first year's spending. Check with `--convergence`, the ensemble's medians and trends, and
+   households' buying by need from the saved-rows replay.
 2. Inputs that run out. A recipe names one good for an input (a gaming hall its tallow candle), and when that good
    stops the recipe stops whole. Where a household has a need met by any of several goods, a maker has none. An
    input named by need, met by whichever good is cheapest for the service, is the general form; it is new data and
