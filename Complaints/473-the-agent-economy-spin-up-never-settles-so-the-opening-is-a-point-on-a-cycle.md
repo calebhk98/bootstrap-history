@@ -3064,6 +3064,13 @@ steel a head they bought on millet and food is their largest purchase. Read it w
 `tile_hours_probe.py`; one household's orders with `probes/cohort_orders_probe.py`; a good's markets with
 `probes/good_markets_probe.py` and `one_price_trace.py`.
 
+**The trial over eight runs** (the same ensemble command run in the trial tree). One member passes the settle check.
+The median member ends with well under a hundredth of its food need unmet and the worst with about two hundredths;
+the yearly moves of the price level, output and prices are about twice those of the committed data's ensemble, and
+the interest rate's are no larger. One member misses on food; the others miss on prices, and the good that moves
+them most is Noric steel in most members, as on millet. So England on wheat runs and is nearly fed, and is not
+yet at rest; what keeps it from rest is the steel chain of section 6o, not its grain.
+
 **England as committed (millet in), eight runs.** More members pass the settle check than at the end of Update 52,
 and the median gap of every settle quantity is smaller; the worst gap is smaller for the price level, the rate,
 output and hours and larger for the value of stock and for prices; read with
@@ -3082,10 +3089,12 @@ their own (barley, oats, rye) before millet can be gated. Rome and Han were not 
 - A household puts most of its food floor on the cheapest food per unit at a remembered price, which in the trial is
   lard: next to none is made (pigs keep their bran) and its price stays near cost, because the memory weighs a trade
   against the unfilled bids. In one variant of the trial the poor tiles ate three quarters of their need while holding
-  coin for this reason. The shelved rule that has households reckon a good they cannot get at a rising multiple of its
-  price (`tried/households_plan_at_a_scarcity_multiple.patch`) was re-applied on the local branch
-  `scarcity-multiple-on-clearing` and is not merged: it was shelved on England with millet, where nobody was hungry,
-  and has to be read on the wheat trial over eight runs.
+  coin for this reason; over eight runs of the committed rules it costs the median member well under a hundredth of
+  its food. The shelved rule that has households reckon a good they cannot get at a rising multiple of its price
+  (`tried/households_plan_at_a_scarcity_multiple.patch`) was re-applied on the local branch
+  `scarcity-multiple-on-clearing` and read on the trial over eight runs: no member passes, the median member ends an
+  eighth short of its food, and output and hired hours swing by tens of hundredths a year with plough teams the good
+  that moves them. It is not merged and stays shelved, now on a reading where food was at stake.
 - Teams are short in the first two decades and their price climbs several-fold before herds catch up: the opening
   still sizes mills, herds and plots on figures the first year does not bear out (mills open with years of flour in
   store and run at a third).

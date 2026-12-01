@@ -816,12 +816,12 @@ narrow step had nobody short. Read a rule over eight runs (`--stages --ensemble 
 on the trial tree for anything about food.
 
 **Order of work.**
-1. Read the eight-run ensemble of the trial tree (its output may be in the scratch directory of the session that
-   wrote this; rerun it otherwise). If members go hungry late, the cause to check first is the food floor placed on
-   lard (`probes/cohort_orders_probe.py`, `good_markets_probe.py lard_kg`); the rule for it is re-applied on the local
-   branch `scarcity-multiple-on-clearing` (one commit on top of this branch, from
-   `tried/households_plan_at_a_scarcity_multiple.patch`; its quick tier was not rerun whole after a signature fix).
-   Measure it on the trial tree over eight runs before merging, and on the committed data too.
+1. The trial over eight runs is read (Update 54): one member passes, the median member ends well under a hundredth
+   short of its food and the worst about two hundredths, and most misses are prices moved by Noric steel. So the next
+   gain on the trial is the steel chain of section 6o, as on millet. The food floor placed on lard
+   (`probes/cohort_orders_probe.py`, `good_markets_probe.py lard_kg`) is known and small in that reading; the rule
+   that would move it (`tried/households_plan_at_a_scarcity_multiple.patch`, re-applied on the local branch
+   `scarcity-multiple-on-clearing`) was read on the trial over eight runs and is far worse: do not merge it.
 2. The Norse lands need grains of their own before millet can be gated: on wheat alone they are three quarters short
    from the first year (`probes/civ_first_years.py`). Broadberry's Table 2 (opened; `research-grain-millet-and-gardens.md`)
    has English rye, barley and oats net of seed; no source was found for Scandinavian yields or for hours.
