@@ -809,9 +809,10 @@ several gigabytes: run no more than three at once (`free -m`), or the kernel kil
 **Noric steel** is now a drawn bar (Update 54): on the trial it reads a little better over eight runs, on the
 committed data worse (more charcoal a tonne, where charcoal was already short).
 
-**What holds now.** On the trial tree England opens fed, is a little short while plough teams are dear, and is then
-fed to the end of seventy years. On the committed data more of eight runs pass the settle check than before and every
-median gap is smaller. Update 54 lists the six rules and the one data figure behind this, each with its field.
+**What holds now** (after the last commit of Update 54). On the trial tree England opens fed and is nearly fed for
+seventy years; over eight runs two members pass the settle check and three more miss on prices by a hair, the median
+member ending well under a hundredth short of its food. On the committed data five of eight pass and the medians are
+the smallest so far. Update 54 lists the rules and the two data figures behind this, each with its field.
 
 **What a result has to be read against.** A single replay is one draw: twins a rounding error apart still part within
 a decade. One trial with a wider price step had the poor tiles a quarter short of food late on, another with the
@@ -840,8 +841,7 @@ on the trial tree for anything about food.
    What is left (`probes/team_balance_probe.py`, `goods_by_year.py`): the plots want somewhat more team held than the
    opening seeds, the price still climbs for a dozen years and then falls under its opening level as herds over-build.
    Look next at how fast herds may grow against how long the price signal lasts, and at the mills (years of flour in
-   store at the opening, running at a third). One member of the trial's ensemble has cooked meals at many times their
-   price for a single year: trace it with `probes/one_price_trace.py`.
+   store at the opening, running at a third).
 5. Millet's gate itself: `validate` asks England, the Norse lands and the Mexica for `millet_kg` in
    `unsupplied_basket_goods`; the flour recipes on millet want the same gate. It cannot be committed while the game
    runs `search`, which has none of the opening rules that let England on wheat open (Update 53), so it goes in with

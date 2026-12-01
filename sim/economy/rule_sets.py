@@ -12,7 +12,7 @@ import numpy as np
 from sim.labour.api import clear_labour_at_one_wage, clear_labour_by_search
 
 from . import (basket_counted, close_pack, coin_cost, durable_stock, goods_clear_one_price, goods_good_clear, goods_respend_year, households_store,
-               input_orders_after_hiring, input_worth, labour_ask_floor, labour_demand, land_bid,
+               input_orders_after_hiring, input_worth, labour_ask_floor, labour_demand, land_bid, market_memory_offers,
                making_cost_alone, merchant_expectations, merchant_route_shares, merchant_stuck_stock, merchant_volume_news, merchant_wage_loans, need_mix_prices, opening_issuer_coin,
                opening_recipe_shares, outside_option_step, plot_hours_value, plot_means, plot_plan, plot_spare, price_step,
                rate_step, servant_hours_counted, spin_up_coin, spin_up_migration, spin_up_seats, spin_up_stop, spin_up_trim, spin_up_valued, stock_supply,
@@ -68,6 +68,7 @@ class RuleSet:
     need_mix_on_usual_prices: Callable  # () -> whether a household chooses the mix of goods within a need on what each has usually cost, where not on the prices on offer (need_mix_prices.py)
     untraded_quote_step: Callable       # (the quote of a market that traded nothing, last year's price) -> the price the quote is remembered at (price_step.py)
     years_price_move: Callable          # (a market's clearing price, the price the year's move is measured from) -> the year's price (price_step.py)
+    bid_quote_remembered: Callable      # (a market's best unfilled bid, the price it remembers) -> the bid as its memory reads it in a year with bids and nothing on offer (market_memory_offers.py)
     input_top_reckoned_alone: Callable  # () -> whether the most a producer bids for an input is what its run would pay for that input alone, where not a rise shared with the run's other inputs (input_worth.py)
     input_coin_split: Callable          # (each input order's cost, what each is worth above it, its owner, each owner's coin) -> the orders' budgets (input_orders_after_hiring.py)
     recipe_shares_of_a_good: Callable   # (what a unit of a good costs by each recipe that makes it, cheapest first) -> the share of the good each makes at the opening (None: the cheapest alone; opening_recipe_shares.py)
@@ -147,6 +148,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                     spin_up_valued=spin_up_valued.at_the_opening_prices,
                     untraded_quote_step=price_step.as_found,
                     years_price_move=price_step.within_a_years_move,
+                    bid_quote_remembered=market_memory_offers.bid_quote_as_bid,
                     input_top_reckoned_alone=input_worth.reckoned_with_the_others,
                     input_coin_split=input_orders_after_hiring.spare_by_value,
                     recipe_shares_of_a_good=opening_recipe_shares.cheapest_takes_all,
@@ -194,6 +196,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                       spin_up_valued=spin_up_valued.at_the_years_prices,
                       untraded_quote_step=price_step.as_found,
                       years_price_move=price_step.from_next_to_nothing,
+                      bid_quote_remembered=market_memory_offers.bid_quote_within_a_years_move,
                       input_top_reckoned_alone=input_worth.reckoned_alone,
                       input_coin_split=input_orders_after_hiring.spare_by_worth,
                       recipe_shares_of_a_good=opening_recipe_shares.shared_by_cost,

@@ -7,6 +7,7 @@ from typing import Optional
 
 from sim.constants import declare
 
+from . import price_step
 from .market_memory_asks import REPRESENTATIVE_TRADE_SHARE
 
 NO_OFFER_MEMORY_SHARE = declare(
@@ -26,6 +27,19 @@ THIN_TRADE_COST_SHARE = declare(
         "sellers learn that is not modelled, and the spin-up that would settle the opening on its own (Complaint 473) does not "
         "yet, so the planning memory is relaxed toward cost by a fixed share instead. Producers plan from this blended figure; "
         "the display calls it thin_trade_blend.")
+
+
+def bid_quote_as_bid(bid_price: float, _old: Optional[float]) -> float:
+    """The search rule set: a market's best unfilled bid is remembered as the quote it is."""
+    return bid_price
+
+
+def bid_quote_within_a_years_move(bid_price: float, old: Optional[float]) -> float:
+    """The clearing rule set: the best unfilled bid is read no further from the price remembered than a market's price
+    moves in a year (price_step.py). The buyers of a need's only good would pay thousands of times its price, and one
+    local market with nothing on offer for a year then remembered a third of the way there, lifting the good's counted
+    price many-fold for that year."""
+    return price_step.within_a_years_move(bid_price, old)
 
 
 def price_toward_quote(old: Optional[float], quote_price: float) -> float:

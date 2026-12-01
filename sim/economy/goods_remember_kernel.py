@@ -139,12 +139,13 @@ def price_after_thin_trade(price, cost, quantity, usual, representative_share, t
 
 @njit(**KERNEL)
 def signals(old, was_quote, usual, quiet_years, total, received, wanted_at_old, quote_price, quote_kind, has_bids, offers_left, cost,
-            bid_funded, bid_best, representative_share, resumed_share, no_offer_share, thin_trade_share):
+            bid_funded, bid_best, representative_share, resumed_share, no_offer_share, thin_trade_share, bid_quote_limit=-1.0):
     """Per market: (the signal its memory moves toward (NaN: none), the kind of the quote it rests on (`NO_QUOTE` when it rests on trade or
     on nothing), whether it came from trade). A market that traded is weighed against its usual volume or a share of what buyers wanted
     at the old price; one that did not moves toward its quote, which for a market with bids and no offers left is what a maker would
     have to ask to cover its cost, else the best bid unfilled. A market with nothing to quote plans from the cost of making the good,
-    taken whole (kind COST_COVERING); with no cost either its signal is NaN and the caller forgets its planning price."""
+    taken whole (kind COST_COVERING); with no cost either its signal is NaN and the caller forgets its planning price. `bid_quote_limit`
+    (under nothing: none) holds a quote that is only the best unfilled bid within that share of the price remembered, either way."""
     markets = len(old)
     signal = numpy.full(markets, numpy.nan)
     kind = numpy.zeros(markets, dtype=numpy.int64)
@@ -174,5 +175,7 @@ def signals(old, was_quote, usual, quiet_years, total, received, wanted_at_old, 
             continue
         if code != NO_QUOTE:
             kind[market] = code
+            if code == BEST_UNFILLED_BID and bid_quote_limit >= 0.0 and old[market] > 0.0:
+                price = min(max(price, old[market] / (1.0 + bid_quote_limit)), old[market] * (1.0 + bid_quote_limit))
             signal[market] = price if numpy.isnan(old[market]) else old[market] + no_offer_share * (price - old[market])
     return signal, kind, from_trade

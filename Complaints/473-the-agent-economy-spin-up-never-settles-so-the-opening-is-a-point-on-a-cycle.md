@@ -3155,8 +3155,19 @@ year (`probes/recipe_makers_probe.py`) and the first year's team sales double. O
 data more members pass than with the steel correction alone and every median gap is smaller, the smallest readings of
 output and prices so far; on the trial no member passes, output and hours are steadier, prices less steady, and the
 team price still swings, at about half the height. The rule is kept on its direct effect and the committed-data
-reading. One member of the trial's ensemble shows a market with one year's price many times its neighbours' (cooked
-meals); not traced.
+reading.
+
+**One empty local market, one year, a price a hundred-fold (found in a member of the trial's ensemble, mended).** One
+tile's market for cooked meals had bids and nothing on offer for a year (`probes/one_price_trace.py <trial tree>
+england_1300 clearing 65,66,67,68 cooked_meal_kg`). Such a market remembers a price part of the way from its old one
+to its buyers' best unfilled bid, and the ceiling of a bid for a need's only good is thousands of times its price; the
+next year that market's remembered price stood hundreds of times over the others', and the good's counted price and
+the price level with it. `bid_quote_remembered` (`market_memory_offers.bid_quote_within_a_years_move`, the kernel's
+`bid_quote_limit`): the best unfilled bid is read no further from the price remembered than a market's price moves in
+a year. Over eight runs with it (and with the price step read against what bids
+are worth, below): on the trial two members pass and three more miss on prices by a hair, Noric steel moving them,
+with the smallest medians of output, hours, stock value and prices the trial has shown; on the committed data the
+count and the medians stay where the hours rule put them.
 
 The price step's reading of "next to nothing" is now made against what the buyers' bids are worth where that is under
 the clearing price (`goods_clear_one_price.most_a_funded_bid_pays`): with almost nothing on offer a clearing price can

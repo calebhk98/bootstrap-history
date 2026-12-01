@@ -5,6 +5,7 @@ A market on the tables whose good is not the coin metal's takes the kernels: the
 buyers would have taken at the old price from the order tables' bid rows and the added bids, and the quote it rests on from the first round's
 columns. A market of the coin metal (whose mint tops up the price) and every market when a
 kernel meets a figure it does not reproduce take the Python rules (`remember_one`)."""
+import dataclasses
 from typing import Optional
 
 import numpy
@@ -13,10 +14,12 @@ from . import goods_memory_notes, goods_remember_kernel as kernel, rule_sets
 from .goods_good_clear import QUOTE_KINDS
 from .market_memory_asks import REPRESENTATIVE_TRADE_SHARE, memory_reference_volume
 from .market_memory_asks import RESUMED_TRADE_MEMORY_SHARE
-from .market_memory_offers import NO_OFFER_MEMORY_SHARE, THIN_TRADE_COST_SHARE, price_after_thin_trade, price_toward_quote
+from .market_memory_offers import (NO_OFFER_MEMORY_SHARE, THIN_TRADE_COST_SHARE, bid_quote_within_a_years_move, price_after_thin_trade,
+                                   price_toward_quote)
+from .price_step import PRICE_MOVE_LIMIT_PER_YEAR
 from .setup import opening_price_today
 from .market_memory import market_key
-from .types import EDGE_EXTERNAL, QUOTE_COST_COVERING
+from .types import EDGE_EXTERNAL, QUOTE_BEST_UNFILLED_BID, QUOTE_COST_COVERING
 from .year_ledger_tables import ROUNDS
 
 
@@ -38,6 +41,13 @@ class Costs:
         return cost if cost is not None else rule_sets.of(self._setup).memory_cost_of_costless(old_price)
 
 
+def _bid_quote_limit(setup) -> float:
+    """The share of the remembered price a bid-only quote is held within, for the kernel: the year's price move where the
+    rule set holds it (`market_memory_offers.bid_quote_within_a_years_move`), under nothing where it does not."""
+    held = rule_sets.of(setup).bid_quote_remembered is bid_quote_within_a_years_move
+    return PRICE_MOVE_LIMIT_PER_YEAR if held else -1.0
+
+
 def remember_one(setup, record, good, area, market, old, total, usual, was_quote, idle_years, ledger, orders, costs: Costs):
     """The Python rules for one market: (the signal or None, the quote kind or None, whether it came from trade)."""
     from . import year_goods
@@ -56,6 +66,8 @@ def remember_one(setup, record, good, area, market, old, total, usual, was_quote
         cost = costs.of_market(good, old)
         quote = (bids_only_quote(orders.bid_lists(), market.rows.bid_rows, cost) if market.rows is not None else
                  market_quote.no_trade_quote(market.bids, market.offers, cost))
+    if quote is not None and quote.kind == QUOTE_BEST_UNFILLED_BID:
+        quote = dataclasses.replace(quote, price=rule_sets.of(setup).bid_quote_remembered(quote.price, old))
     signal = price_toward_quote(old, quote.price) if quote is not None else None
     if signal is not None:
         quote_kind = quote.kind
@@ -131,7 +143,8 @@ def remember_markets(setup, record, keys, left_markets, rows, year_markets, cell
         else numpy.full(len(rows), numpy.nan)
     signal, kind, from_trade = kernel.signals(old, was_quote, usual, idle, total, received, wanted_old, table.quote_price[cells],
                                               table.quote_kind[cells], has_bids, offers_left, cost, funded, best, REPRESENTATIVE_TRADE_SHARE,
-                                              RESUMED_TRADE_MEMORY_SHARE, NO_OFFER_MEMORY_SHARE, THIN_TRADE_COST_SHARE)
+                                              RESUMED_TRADE_MEMORY_SHARE, NO_OFFER_MEMORY_SHARE, THIN_TRADE_COST_SHARE,
+                                              _bid_quote_limit(setup))
     if flags[0] != kernel.FALLBACK and not plain.any():
         return _write(setup, memory, rows, keys, signal, kind, from_trade, cleared, table.delivered[cells])
     every = numpy.ones(len(rows), dtype=numpy.bool_) if flags[0] == kernel.FALLBACK else plain
