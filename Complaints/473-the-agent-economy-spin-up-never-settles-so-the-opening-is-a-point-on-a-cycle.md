@@ -3091,7 +3091,9 @@ a quarter of an hour) and stays about a tenth short of its food through a dozen 
 by two thirds: not traced, and about the clearing rules on Han, not about millet. Rome on the trial tree (its opening takes over twenty minutes) is short of nearly half its
 food from the first year through a dozen, with its wage halving. On the committed data Rome's plots grow
 millet and it is a few hundredths short over its first years, so Rome too has been living on millet and needs its
-own work before the gate.
+own work before the gate. By tile in the trial's first year (`probes/tile_food_probe.py`): most of Rome's people are
+on fertile tiles, work a plot for about a hundred hours a worker (they hold little land), have several hundred idle
+hours a worker, and buy wheat at several times the hours of wage a kilogram that England pays. Not traced further.
 
 **Still open, in the order they bit.**
 - A household puts most of its food floor on the cheapest food per unit at a remembered price, which in the trial is
