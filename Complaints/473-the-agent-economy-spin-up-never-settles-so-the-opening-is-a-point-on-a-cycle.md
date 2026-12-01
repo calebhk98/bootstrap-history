@@ -3125,6 +3125,14 @@ median is larger, the prices' most. Steel is bought there at twice the quantity 
 more charcoal a tonne, which is the input that already ran short there (Update 52). The correction is kept as what
 the data say; that economy goes when millet is gated.
 
+**The convergence table on the trial** (`spin-up-trace --civ england_1300 --rules clearing --convergence` in the
+trial tree, one run, with the steel correction). The largest yearly change of each settle quantity shrinks decade by
+decade over the first five and then stops shrinking at a few hundredths. The series still moving at the end are led
+by households' purchases, the price and the stocks of Noric steel, then land sales, milk and herders; one year in the
+run's third decade leaves a quarter of the food need unmet and the years around it almost none. So the trial has the
+shape Update 52 found on millet: it closes in for decades and then idles on the steel market, with the food side
+quiet apart from a rare bad year.
+
 **Millet's gate is not committed.** `simulator.py validate` on the trial tree asks England, the Norse lands and the
 Mexica to declare `millet_kg` in `unsupplied_basket_goods`. That is a small edit, but the game runs the `search` set,
 which has none of the rules that let an England on wheat open; gating millet now would open the game's England
