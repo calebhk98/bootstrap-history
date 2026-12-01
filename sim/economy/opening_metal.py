@@ -6,7 +6,7 @@ demand that no household bids: the mint's. The opening sizes it from the money s
 the supply chain behind the coin (ore, smelting, fuel) exists from the first year at the scale the money needs
 and the stock does not drain in the years it would take entry to build one.
 """
-from . import mint, opening_runs, sites
+from . import mint, opening_runs, rule_sets, sites
 
 
 def yearly_replacement(setup, record) -> float:
@@ -29,7 +29,7 @@ def marginal_cost(setup, record):
     final = {"nation": dict(record.goods.opening_demand)}
     ceilings = opening_runs.run_ceilings(setup.recipes, sites.limits_by_recipe(setup.site_limits))
     _ranked, runs = opening_runs.choose_recipes(final, setup.recipes, prices, setup.opening_wages,
-                                                setup.opening_rate, ceilings)
+                                                setup.opening_rate, ceilings, None, rule_sets.of(setup).recipe_shares_of_a_good)
     rows = opening_runs.unit_costs(setup.recipes, prices, setup.opening_wages, setup.opening_rate,
                                    opening_runs.required_quantities(final, runs, setup.recipes)).get(good, ())
     used = [cost for cost, recipe_id in rows if runs.get(recipe_id, 0.0) > 0.0]

@@ -57,12 +57,13 @@ def _shift_unmet_tools(required, runs, runs_order, runs_count, ceil, has_ceil, r
 
 
 @njit
-def required_runs(national, static_ceil, has_static, rank_ptr, rank_recipe, rank_made, rank_output, rank_main,
+def required_runs(national, static_ceil, has_static, rank_ptr, rank_recipe, rank_made, rank_output, rank_main, rank_part,
                   input_ptr, input_good, input_per_run, input_life, tool_ptr, tool_good, tool_per_run, tool_fallback,
                   tool_fallback_units, bp_ptr, bp_maker_ptr, bp_maker, bp_maker_output, bp_maker_yield, bp_user_ptr, bp_user,
                   bp_user_needed, runs_out, partials):
     """opening_runs.required_runs: fills `runs_out` (runs of each recipe) and returns the passes used. `national` is the final
-    demand by good."""
+    demand by good. `rank_part` is the part of what is still to be made each ranked recipe takes in its turn (a shared
+    good, `opening_runs.ranked_and_shares`), under nothing where the good is not shared."""
     recipe_count = static_ceil.shape[0]
     good_count = national.shape[0]
     runs = np.zeros(recipe_count)
@@ -122,7 +123,8 @@ def required_runs(national, static_ceil, has_static, rank_ptr, rank_recipe, rank
                     if made <= 0.0:
                         continue
                     recipe = rank_recipe[slot]
-                    for_good = remaining / made
+                    shared = rank_part[slot] >= 0.0
+                    for_good = remaining * rank_part[slot] / made if shared else remaining / made
                     if has_ceil[recipe] and ceil[recipe] < for_good:
                         for_good = ceil[recipe]
                     runs_now = max(updated[recipe], for_good)
@@ -133,7 +135,7 @@ def required_runs(national, static_ceil, has_static, rank_ptr, rank_recipe, rank
                         new_count += 1
                     if rank_main[slot]:
                         driven_now[recipe] = max(driven_now[recipe], for_good)
-                    remaining = quantity - runs_now * made
+                    remaining = max(0.0, remaining - runs_now * made) if shared else quantity - runs_now * made
                     if remaining <= 1e-9 * quantity:
                         break
             same = True

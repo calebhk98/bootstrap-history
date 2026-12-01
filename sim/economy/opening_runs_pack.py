@@ -13,7 +13,8 @@ from . import opening_runs, opening_runs_kernel as kernel, unit_cost
 
 class RunSolver:
     def __init__(self, recipes: Mapping[str, object], ranked: Mapping[str, List[str]], ceilings: Mapping[str, float],
-                 yields: Mapping[str, float], main: Optional[Mapping[str, str]], wages: Mapping[str, float]) -> None:
+                 yields: Mapping[str, float], main: Optional[Mapping[str, str]], wages: Mapping[str, float],
+                 shares: Optional[Mapping[str, object]] = None) -> None:
         recipe_ids = sorted({recipe_id for choices in ranked.values() for recipe_id in choices})
         recipe_position = {recipe_id: position for position, recipe_id in enumerate(recipe_ids)}
         users = opening_runs.by_product_users(recipes, main) if main is not None else {}
@@ -30,13 +31,16 @@ class RunSolver:
         self.static_ceil = np.array([ceilings.get(recipe_id, math.inf) for recipe_id in recipe_ids])
         self.has_static = np.array([recipe_id in ceilings for recipe_id in recipe_ids], dtype=np.bool_)
         rank_ptr, rank_recipe, rank_made, rank_output, rank_main = [0], [], [], [], []
+        rank_part = []      # the part of what is still to be made a recipe takes in its turn; under nothing: the good is not shared
         for good in self.goods:
-            for recipe_id in ranked.get(good, ()):
+            parts = shares.get(good) if shares is not None else None
+            for place, recipe_id in enumerate(ranked.get(good, ())):
                 output = recipes[recipe_id].outputs.get(good, 0.0)
                 rank_recipe.append(recipe_position[recipe_id])
                 rank_output.append(output)
                 rank_made.append(output * yields.get(recipe_id, 1.0))
                 rank_main.append(main is not None and main.get(recipe_id) == good)
+                rank_part.append(-1.0 if parts is None else parts[place])
             rank_ptr.append(len(rank_recipe))
         input_ptr, input_good, input_per_run, input_life = [0], [], [], []
         tool_ptr, tool_good, tool_per_run, tool_fallback, tool_fallback_units = [0], [], [], [], []
@@ -75,7 +79,7 @@ class RunSolver:
             bp_user_ptr.append(len(bp_user))
         self.arguments = (
             self.static_ceil, self.has_static, np.array(rank_ptr, dtype=np.int64), np.array(rank_recipe, dtype=np.int64),
-            np.array(rank_made), np.array(rank_output), np.array(rank_main, dtype=np.bool_),
+            np.array(rank_made), np.array(rank_output), np.array(rank_main, dtype=np.bool_), np.array(rank_part, dtype=np.float64),
             np.array(input_ptr, dtype=np.int64), np.array(input_good, dtype=np.int64), np.array(input_per_run), np.array(input_life),
             np.array(tool_ptr, dtype=np.int64), np.array(tool_good, dtype=np.int64), np.array(tool_per_run),
             np.array(tool_fallback, dtype=np.int64), np.array(tool_fallback_units),

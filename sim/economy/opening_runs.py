@@ -4,14 +4,16 @@ Final demand plus what the producers of it consume (input-output back to raw mat
 of every good. Each good is made by the recipe that makes it cheapest per unit (a joint run's cost shared by
 the value of the outputs that are wanted); where deposits limit that recipe, or an input only deposits supply,
 the rest is made by the next cheapest.
+Under a rule set that names shares (`ranked_and_shares`, opening_recipe_shares.py) a good is split between its recipes
+by what a unit costs by each.
 """
 import math
-from typing import Dict, List, Mapping, Optional, Tuple
+from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
 from . import producer_table
-from . import crop_sites, sites, tool_fallback, unit_cost
+from . import crop_sites, opening_recipe_shares, sites, tool_fallback, unit_cost
 from .producers import paying_output
 from .setup import recipe_tile_key
 from .types import GoodId, Recipe, TileId
@@ -85,6 +87,28 @@ def ranked_recipes(recipes: Mapping[str, Recipe], prices: Mapping[GoodId, float]
     """The recipes that make each good, cheapest per unit of that good first (`unit_costs`)."""
     return {good: [recipe_id for _cost, recipe_id in rows]
             for good, rows in unit_costs(recipes, prices, wages, rate, required, yields).items()}
+
+
+def ranked_and_shares(recipes: Mapping[str, Recipe], prices: Mapping[GoodId, float], wages: Mapping[str, float],
+                      rate: float, required: Optional[Mapping[GoodId, float]] = None,
+                      yields: Optional[Mapping[str, float]] = None, share_rule=None):
+    """(`ranked_recipes`, the part of each good its recipes take in that order). `share_rule` (the rule sets'
+    `recipe_shares_of_a_good`) gives the shares of a good from its recipes' unit costs, cheapest first; the second
+    figure is None where there is no rule or it names no shares (the cheapest makes all its ceiling allows), else
+    {good: `opening_recipe_shares.in_turn` of its shares} for the goods more than one recipe makes."""
+    costed = unit_costs(recipes, prices, wages, rate, required, yields)
+    ranked = {good: [recipe_id for _cost, recipe_id in rows] for good, rows in costed.items()}
+    if share_rule is None:
+        return ranked, None
+    shares = {}
+    for good, rows in costed.items():
+        if len(rows) < 2:
+            continue
+        found = share_rule([cost for cost, _recipe_id in rows])
+        if found is None:
+            return ranked, None
+        shares[good] = opening_recipe_shares.in_turn(found)
+    return ranked, shares
 
 
 def first_choices(ranked: Mapping[GoodId, List[str]]) -> Dict[GoodId, str]:
@@ -190,13 +214,16 @@ def by_product_ceilings(driven: Mapping[str, float], recipes: Mapping[str, Recip
 
 def required_runs(final_by_tile, ranked: Mapping[GoodId, List[str]], recipes: Mapping[str, Recipe],
                   ceilings: Optional[Mapping[str, float]] = None, yields: Optional[Mapping[str, float]] = None,
-                  main: Optional[Mapping[str, GoodId]] = None) -> Dict[str, float]:
+                  main: Optional[Mapping[str, GoodId]] = None,
+                  shares: Optional[Mapping[GoodId, Sequence[float]]] = None) -> Dict[str, float]:
     """Runs a year of each recipe that meet final demand and every chosen recipe's own inputs and plant wear
     (a fixed point of the input-output system). A good takes its cheapest recipe up to that recipe's ceiling,
     then the next, so what a deposit cannot feed is made another way; a joint run's other outputs count toward
     their own goods. A recipe in `yields` makes that factor of its stated outputs a run, so it takes more runs.
     With `main` (main_outputs), a good only made alongside another is supplied by the runs its makers' main outputs
-    take (by_product_ceilings), and the recipes that use it are held to that supply.
+    take (by_product_ceilings), and the recipes that use it are held to that supply. With `shares`
+    (`ranked_and_shares`), a good with an entry there is split between its recipes: each in its turn takes that part
+    of what is still to be made, up to its ceiling.
 
     The passes take whole steps first. Where a by-product's user is a rival maker of its maker's main output each
     feeds the other and whole steps circle (one pass gives the output to the user, the next finds no by-product for
@@ -209,7 +236,7 @@ def required_runs(final_by_tile, ranked: Mapping[GoodId, List[str]], recipes: Ma
     for halvings in range(STEP_HALVINGS + 1):
         step = 0.5 ** halvings
         for _ in range(INPUT_OUTPUT_PASSES * 2 ** halvings):
-            updated, driven_now = _pass(final_by_tile, ranked, recipes, static, yields, main, users, runs, driven)
+            updated, driven_now = _pass(final_by_tile, ranked, recipes, static, yields, main, users, runs, driven, shares)
             if all(abs(updated.get(key, 0.0) - runs.get(key, 0.0)) <= 1e-9 * max(1.0, updated.get(key, 0.0))
                    for key in set(updated) | set(runs)):
                 return updated
@@ -225,7 +252,7 @@ def _stepped(before: Mapping[str, float], after: Mapping[str, float], step: floa
             for key in sorted(set(before) | set(after))}
 
 
-def _pass(final_by_tile, ranked, recipes, static, yields, main, users, runs, driven) -> Tuple[Dict[str, float], Dict[str, float]]:
+def _pass(final_by_tile, ranked, recipes, static, yields, main, users, runs, driven, shares=None) -> Tuple[Dict[str, float], Dict[str, float]]:
     """One pass: (the runs that meet final demand and what `runs` use, the runs each recipe's main output took of them),
     under the ceilings and the by-product supply that `driven` gives."""
     ceilings = dict(static)
@@ -238,18 +265,21 @@ def _pass(final_by_tile, ranked, recipes, static, yields, main, users, runs, dri
     driven_now: Dict[str, float] = {}
     for good, quantity in sorted(required.items()):
         remaining = quantity
-        for recipe_id in ranked.get(good, ()):
+        parts = shares.get(good) if shares is not None else None
+        for place, recipe_id in enumerate(ranked.get(good, ())):
             if quantity <= 0.0:
                 break
             made = recipes[recipe_id].outputs.get(good, 0.0) * yields.get(recipe_id, 1.0)
             if made <= 0.0:
                 continue
-            for_good = min(remaining / made, ceilings.get(recipe_id, math.inf))
+            part = 1.0 if parts is None else parts[place]
+            for_good = min(remaining * part / made, ceilings.get(recipe_id, math.inf))
             runs_now = max(updated.get(recipe_id, 0.0), for_good)
             updated[recipe_id] = runs_now
             if main is not None and main.get(recipe_id) == good:
                 driven_now[recipe_id] = max(driven_now.get(recipe_id, 0.0), for_good)
-            remaining = quantity - runs_now * made
+            # shared: what is left is what the recipes so far have not made; alone: what this recipe leaves of the whole
+            remaining = quantity - runs_now * made if parts is None else max(0.0, remaining - runs_now * made)
             if remaining <= 1e-9 * quantity:
                 break
     return updated, driven_now
@@ -257,18 +287,30 @@ def _pass(final_by_tile, ranked, recipes, static, yields, main, users, runs, dri
 
 def choose_recipes(final_by_tile, recipes: Mapping[str, Recipe], prices: Mapping[GoodId, float],
                    wages: Mapping[str, float], rate: float, ceilings: Optional[Mapping[str, float]] = None,
-                   yields: Optional[Mapping[str, float]] = None) -> Tuple[Dict[GoodId, List[str]], Dict[str, float]]:
+                   yields: Optional[Mapping[str, float]] = None, share_rule=None) -> Tuple[Dict[GoodId, List[str]], Dict[str, float]]:
     """(recipes ranked for each good, runs a year of each) for a final demand: the cheapest recipes up to their
-    ceilings, chosen again against the demand that choice leaves for a co-product until the choice stops moving."""
-    ranked = ranked_recipes(recipes, prices, wages, rate, None, yields)
+    ceilings, chosen again against the demand that choice leaves for a co-product until the choice stops moving.
+    With a `share_rule` that names shares (`ranked_and_shares`), a good is split between its recipes by them."""
+    ranked, shares = ranked_and_shares(recipes, prices, wages, rate, None, yields, share_rule)
     main = main_outputs(recipes, prices)
-    runs = required_runs(final_by_tile, ranked, recipes, ceilings, yields, main)
+    runs = required_runs(final_by_tile, ranked, recipes, ceilings, yields, main, shares)
     for _pass in range(INCUMBENT_PASSES):
-        chosen = ranked_recipes(recipes, prices, wages, rate, required_quantities(final_by_tile, runs, recipes), yields)
-        if chosen == ranked:
+        chosen, chosen_shares = ranked_and_shares(recipes, prices, wages, rate, required_quantities(final_by_tile, runs, recipes),
+                                                  yields, share_rule)
+        if chosen == ranked and _same_shares(chosen_shares, shares):
             break
-        ranked, runs = chosen, required_runs(final_by_tile, chosen, recipes, ceilings, yields, main)
+        ranked, shares = chosen, chosen_shares
+        runs = required_runs(final_by_tile, chosen, recipes, ceilings, yields, main, shares)
     return ranked, runs
+
+
+def _same_shares(first, second, tolerance: float = 1e-9) -> bool:
+    """Whether two share tables (`ranked_and_shares`) are the same to within `tolerance`; both None counts."""
+    if first is None or second is None:
+        return first is None and second is None
+    return set(first) == set(second) and all(
+        len(first[good]) == len(second[good]) and all(abs(one - other) <= tolerance for one, other in zip(first[good], second[good]))
+        for good in first)
 
 
 def limited_goods(recipes: Mapping[str, Recipe], by_limits, land_per_run: Optional[Mapping[str, float]] = None) -> set:

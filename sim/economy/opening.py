@@ -235,7 +235,7 @@ def _open_country_producers(setup, record, area_map, carriage, priced_goods, fin
     ceilings = opening_runs.run_ceilings(recipes, sites.limits_by_recipe(setup.site_limits))
     yields = opening_runs.mean_yields(setup, recipes, tiles)
     ranked, runs = opening_runs.choose_recipes(final, recipes, priced_goods, setup.opening_wages, setup.opening_rate,
-                                               ceilings, yields)
+                                               ceilings, yields, rule_sets.of(setup).recipe_shares_of_a_good)
     incumbents = opening_runs.first_choices(ranked)
     _place_producers(setup, record, area_map, carriage, final, incumbents, runs, yields,
                      tiles if has_partners(setup) else None)
@@ -288,7 +288,8 @@ def _settle_income(setup, record, view, priced_goods, replacement, own, start) -
     recipes = setup.recipes
     ceilings = opening_runs.run_ceilings(recipes, sites.limits_by_recipe(setup.site_limits))
     yields = opening_runs.mean_yields(setup, recipes)
-    ranked = opening_runs.ranked_recipes(recipes, priced_goods, setup.opening_wages, setup.opening_rate, None, yields)
+    ranked, recipe_shares = opening_runs.ranked_and_shares(recipes, priced_goods, setup.opening_wages, setup.opening_rate, None, yields,
+                                                           rule_sets.of(setup).recipe_shares_of_a_good)
     main = opening_runs.main_outputs(recipes, priced_goods)
     share = {"labour": 0.0}
     memory = opening_bid_memory.BidMemory()
@@ -296,7 +297,7 @@ def _settle_income(setup, record, view, priced_goods, replacement, own, start) -
     warm_share = own.share_hired
     packed = opening_demand.OpeningDemand.of_settlement(setup, record, view, memory, own, replacement)
     fast = packed if packed.supported else None     # a settlement the kernel does not cover is asked the old way
-    solver = opening_runs_pack.RunSolver(recipes, ranked, ceilings, yields, main, setup.opening_wages) if fast else None
+    solver = opening_runs_pack.RunSolver(recipes, ranked, ceilings, yields, main, setup.opening_wages, recipe_shares) if fast else None
 
     def demand_at(per_head):
         own.share_hired = warm_share
@@ -309,7 +310,7 @@ def _settle_income(setup, record, view, priced_goods, replacement, own, start) -
         for _pass in range(OWN_PLOT_PASSES):
             own.in_kind = 0.0
             final = _final_demand(setup, record, view, replacement, memory, own)
-            runs = opening_runs.required_runs(final, ranked, recipes, ceilings, yields, main)
+            runs = opening_runs.required_runs(final, ranked, recipes, ceilings, yields, main, recipe_shares)
             if own.note_runs(runs, hands_hours) <= OWN_PLOT_TOLERANCE:
                 break
         # only what the working hands can make is income that producers pay out (Complaint 607)
