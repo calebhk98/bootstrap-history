@@ -3340,16 +3340,27 @@ price share and asks for some), and the tie it was built for no longer shows fir
 mended. It has had no ensemble.
 
 **Where the twins stand at the end of the round** (`probes/late_twin_probe.py` on the trial tree at the last commit).
-In the first two years after a late fork the largest difference is hundreds of times smaller than it was before the
-stake and the rate rules, and the median a tenth. After that the median still grows by about half again a year, and
+In the first two years after a late fork the largest difference is tens to hundreds of times smaller than it was
+before the stake and the rate rules, and the median several times smaller. After that the median still grows by about half again a year, and
 a dozen years on it is where it was before: a few tenths of a per cent, heading for the few per cent at which twins
 from the opening level off. The size it levels off at is the size of the yearly gaps the ensembles measure. So what
-is left is not one more tie: the settled economy has a slow mode that carries any difference up to the size of its
-own yearly wobble and no further. Twins will end within the tolerance of each other when that wobble is gone, and the
-wobble is mostly Noric steel (every miss on both trees). The next instrument is a late fork with one rule's speed
-changed at a time (how fast capacity follows the runs worked, how fast expected sales follow sales, how fast a
-durable's stock closes its gap), read for the yearly growth of the median difference: the rule whose slowing brings
-that growth under one is the mode.
+is left carries any difference up to the size of the economy's own yearly wobble and no further, and twins will end
+within the tolerance of each other when that wobble is gone; the wobble's largest part is Noric steel (every miss on
+both trees).
+
+Two speeds were then changed in pinned checkouts and read on a late fork, to see whether one slow rule is the mode:
+the wage moving a quarter of the way to its clearing value where it moves half (`WAGE_SHARE_MOVED_PER_YEAR`), and a
+price moving half-way, in its logarithm, to the price the year's limit allows (`price_step.within_a_years_move`).
+Neither brings the yearly growth under one. With the slower wage the first years are worse. With prices moving
+half-way the first three years stay near rounding size, then one year multiplies the median several dozen times and
+the growth goes on as before. In every variant, in every year after the fork, some leaf differs by most of its own
+size: a small producer or a tile's market that starts, stops or trades in one fork and not in the other (brick walls,
+sand, stone blocks, a tile's heat). So it reads as flips that keep arriving, each small, and not as one slow mode.
+The rules that can make such a flip and have not been looked at: a newcomer's entry and its opening size
+(`entry_year.open_entrants`, `entry_trial`), the count of loss years that idles a producer (`years_of_loss`), the
+closing of a sliver of capacity (`CLOSED_CAPACITY_SHARE`), and the working-capital request asked only where a run's
+revenue is over its cost (`close_kernel.py`, `REQUEST_WORKING_CAPITAL`). Each wants a size that grows from nothing
+with the margin, as the stake now does.
 
 **A check that fails and is not this round's.** `python3 -m sim.tests` fails `opening_wage_anchor` (the hours a coin
 metal costs differ between civilisations by a hair more than the test allows) with the same figures as the quick

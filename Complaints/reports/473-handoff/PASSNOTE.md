@@ -880,14 +880,15 @@ and works as a share. The share of a producer's workplaces that pay (`share_work
 wherever a rule asks "does this run pay": it is about half at the margin and has no jump.
 
 **Order of work.**
-1. The slow mode. The ties found are mended (the owners' stake as a share was the largest gain: Update 55 has the
-   readings). Twins forked late now stay close for two years and then part by about half again a year, up to the size
-   of the yearly wobble. Find the mode with `probes/late_twin_probe.py england_1300 1e-9 <out.jsonl> 10 50 14` in
-   pinned checkouts that each slow one rule (capacity following the runs worked, `CAPACITY_SHARE_MOVED_PER_YEAR`;
-   expected sales and prices following the market, `EXPECTATION_SHARE_MOVED_UNDER_CLEARING`; a durable's gap,
-   `durable_stock.one_wear_pace`; the wage's share), and read the yearly growth of the median difference from the
-   log's `outcome median`. The expansion request's share form (`K_EXPAND_BY_SHARE`) was read on a late fork and made
-   a jump of its own: left off, untraced.
+1. The flips that keep arriving. The ties found are mended (the owners' stake as a share was the largest gain:
+   Update 55 has the readings). Twins forked late (`probes/late_twin_probe.py england_1300 1e-9 <out.jsonl> 10 50 14`)
+   now stay close for two years and then part by about half again a year, up to the size of the yearly wobble.
+   Slowing the wage or moving prices half-way does not change that (Update 55), so it is not one slow rule: every
+   year some small producer or tile market starts, stops or trades in one fork only. Look at entry and a newcomer's
+   size, the loss-year count that idles a producer, the closing of a sliver of capacity, and the working-capital
+   request; give each a size that grows from nothing with the margin (`share_working`). Read each on a late fork:
+   the log's `largest` in the two years after the fork, then the growth of `outcome median`. The expansion request's
+   share form (`K_EXPAND_BY_SHARE`) was read that way and made a jump of its own: left off, untraced.
    Twins forked late in the trimmed stage part too (`probes/late_twin_probe.py england_1300 1e-9 <out.jsonl> 10 50 14`,
    Update 55): the settled economy makes ties of its own. The first one after the fork is the expansion request
    (`close_kernel.py`, `REQUEST_EXPAND`): three coal producers at the margin build a plant's worth of runs in one fork
