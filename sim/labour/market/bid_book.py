@@ -28,6 +28,7 @@ class TrancheBids(SequenceBase):
         self.tranches = tranches
         self.count = int(tranches)
         self.factors = [1.0 + spread * (0.5 - (index + 0.5) / tranches) for index in range(self.count)]
+        self.half_width_share = 0.5 * spread / tranches      # of the bid's maximum wage: half the band one tranche covers
         self._objects: List[EmployerHoursBid] = []
         self._columns = None
         self._numbered = None
@@ -63,7 +64,8 @@ class TrancheBids(SequenceBase):
     def objects(self) -> List[EmployerHoursBid]:
         if not self._objects and self.bids:
             hours = [bid.hours / self.tranches for bid in self.bids]
-            self._objects = [EmployerHoursBid(bid.employer, bid.trade, bid.area, share, bid.maximum_wage * factor)
+            self._objects = [EmployerHoursBid(bid.employer, bid.trade, bid.area, share, bid.maximum_wage * factor,
+                                              bid.maximum_wage * self.half_width_share)
                              for bid, share in zip(self.bids, hours) for factor in self.factors]
         return self._objects
 

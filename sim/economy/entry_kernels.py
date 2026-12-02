@@ -376,9 +376,10 @@ def pays_after_recovery(recipe, tile, rent, held_expected, slot_goods, inputs, o
 
 @njit(**KERNEL)
 def restake_amounts(recipe_row, tile_row, shortfall, rent, held_expected, owner_of, owner_cash, slot_goods, inputs, outputs,
-                    revenue_outputs, plant_goods, labour_hours, plant_labour_hours, plant_life, price, offered, wage, area_of, rate, stake_share, tools):
+                    revenue_outputs, plant_goods, labour_hours, plant_labour_hours, plant_life, price, offered, wage, area_of, rate, stake_share, tools,
+                    gated=True):
     """What each producer row is restaked with (zero for the rows without a shortfall, `shortfall` <= 0), in row order:
-    `entry.restake` (the shortfall, from the stake share of the owner's cash now, only where the run pays after recovery), not
+    `entry.restake` (the shortfall, from the stake share of the owner's cash now, only where the run pays after recovery when `gated`), not
     above the owner's budget, which is the stake share of the cash it held when its first producer came up and is spent down.
     `owner_cash` (by owner) is spent as the stakes are made, and is written to."""
     amounts = np.zeros(len(shortfall))
@@ -389,8 +390,8 @@ def restake_amounts(recipe_row, tile_row, shortfall, rent, held_expected, owner_
         owner = owner_of[row]
         if np.isnan(budget[owner]):
             budget[owner] = stake_share * max(0.0, owner_cash[owner])
-        if not pays_after_recovery(recipe_row[row], tile_row[row], rent[row], held_expected[row], slot_goods, inputs, outputs,
-                                   revenue_outputs, plant_goods, labour_hours, plant_labour_hours, plant_life, price, offered, wage, area_of, rate, tools):
+        if gated and not pays_after_recovery(recipe_row[row], tile_row[row], rent[row], held_expected[row], slot_goods, inputs, outputs,
+                                             revenue_outputs, plant_goods, labour_hours, plant_labour_hours, plant_life, price, offered, wage, area_of, rate, tools):
             continue
         amount = min(min(shortfall[row], stake_share * max(0.0, owner_cash[owner])), budget[owner])
         if amount > 0.0:

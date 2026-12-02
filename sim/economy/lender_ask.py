@@ -5,6 +5,8 @@ What else the money earns: the lender's own time preference on top of the inflat
 expected loss is the lender's remembered yearly loss rate on what it has put out (loss_memory), read from its own record.
 Nothing here is typed per civilisation: every input is a lender's own state or a market figure.
 """
+import dataclasses
+import math
 from typing import Optional
 
 
@@ -37,3 +39,19 @@ def lowest_ask(time_preference: float, expected_inflation: float, expected_loss_
     if land_yield is not None:
         alternatives.append(land_yield)
     return max(0.0, *alternatives) + max(0.0, expected_loss_rate)
+
+
+ASK_RESOLUTION = 1e-9      # a numerical bound: lenders' asks closer than this (in the rate's own unit) are one ask
+
+
+def asks_as_made(offers):
+    """The search rule set's offers ask what they were made with."""
+    return offers
+
+
+def asks_a_hair_apart_made_level(offers):
+    """The offers with each ask set on a grid `ASK_RESOLUTION` wide. The credit market lends cheapest ask first and
+    shares pro rata only among asks that are equal, so lenders whose asks were worked out alike and differ in the last
+    digit would lend, and bear a default, by that digit; on the grid they are one group."""
+    return [dataclasses.replace(offer, minimum_rate=round(offer.minimum_rate / ASK_RESOLUTION) * ASK_RESOLUTION)
+            if math.isfinite(offer.minimum_rate) else offer for offer in offers]

@@ -196,12 +196,13 @@ def _traded_volume(record, view, area_map):
     return traded
 
 
-def restake_owners(setup, record, view, arrays=None) -> None:
+def restake_owners(setup, record, view, arrays=None, gated: bool = True) -> None:
     """Owners put working cash back into producers whose runs pay but that ran out of it. Over the year `arrays` the stakes are
-    worked out in one kernel (`entry_kernels.restake_amounts`); without them, producer by producer."""
+    worked out in one kernel (`entry_kernels.restake_amounts`); without them, producer by producer. `gated` False drops the
+    test that the run pays after recovery (`entry.restake_the_working_coin_short`)."""
     money = setup.currency_id
     rate = own_rate(view, money)
-    if arrays is not None and _restake_over_arrays(setup, record, view, arrays, money, rate):
+    if arrays is not None and _restake_over_arrays(setup, record, view, arrays, money, rate, gated):
         return
     # an owner risks at most the stake share of its cash a year, across all the producers it owns
     budget = {}
@@ -219,7 +220,7 @@ def restake_owners(setup, record, view, arrays=None) -> None:
         inputs, wages = reads[key]
         earning = unit_cost.return_after_recovery(recipe, kept_output_prices(producer, recipe, view) or {}, inputs, wages, rate,
                                                   producer.land_rent_per_run)
-        pays = earning is not None and earning > rate
+        pays = not gated or (earning is not None and earning > rate)
         if producer.owner not in budget:
             budget[producer.owner] = ENTRANT_OWNER_STAKE_SHARE * max(0.0, record.book.balance(producer.owner, money))
         amount = min(restake(shortfall, record.book.balance(producer.owner, money), pays), budget[producer.owner])
@@ -228,7 +229,7 @@ def restake_owners(setup, record, view, arrays=None) -> None:
             record.book.transfer(Transfer(producer.owner, producer_id, money, amount, "owner's stake"))
 
 
-def _restake_over_arrays(setup, record, view, arrays, money: str, rate: float) -> bool:
+def _restake_over_arrays(setup, record, view, arrays, money: str, rate: float, gated: bool = True) -> bool:
     """`restake_owners` over the arrays brought in step with the records and the memory now. False (nothing done) where an owner is
     itself a producer, whose cash a stake would change before its own turn."""
     arrays = refreshed(arrays, setup, record, view)
@@ -250,7 +251,7 @@ def _restake_over_arrays(setup, record, view, arrays, money: str, rate: float) -
         columns.recipe_row, columns.tile_row, shortfall, columns.land_rent_per_run, columns.expected_prices, owner_of, owner_cash,
         matrices.slot_goods, matrices.inputs, matrices.outputs, arrays.revenue_outputs, matrices.plant_goods, matrices.labour_hours,
         matrices.plant_labour_hours, matrices.plant_life_years, memory.price, memory.offered, memory.wage,
-        arrays.area_index.of_good_tile, float(rate), ENTRANT_OWNER_STAKE_SHARE, arrays.tools)
+        arrays.area_index.of_good_tile, float(rate), ENTRANT_OWNER_STAKE_SHARE, arrays.tools, gated)
     post_in_order(record.book, [([Transfer(owner_names[row], ids[row], money, float(amounts[row]), "owner's stake")], ())
                                 for row in np.nonzero(amounts > 0.0)[0]], RULE_SINGLE)
     return True

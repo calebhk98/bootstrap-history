@@ -4,7 +4,7 @@ bids that want them at that wage (`hires_at_wage`). No rounds of search, no ask 
 wage stays there, and where the least an hour is sold for rises above the wage, the wage climbs to it by the same share. It stands where `clearing.clear_all` stands (YearInputs.clearing) and writes what that writes."""
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
-from . import clearing
+from . import clearing, own_band
 from .hires_at_wage import by_employer, hires_at_wage, ranks_of, wanted_at_wage
 from .import_cost import ImportCosts
 from .records import EmployerHoursBid, LabourClearing, MarketState, YearInputs
@@ -27,9 +27,25 @@ def wage_floor(inputs: YearInputs, area: str, risk: float) -> Optional[float]:
     return stated / max(inputs.hours_per_worker_year, 1e-12) * danger
 
 
+def wanted_below_the_next_cap(wage: float, floor: float, bids: Sequence[EmployerHoursBid]) -> List[float]:
+    """The hours each bid wants at `wage` where a cap's hours are spread down to the next lower cap of any bid."""
+    return wanted_at_wage(wage, floor, [bid.maximum_wage for bid in bids], [bid.hours for bid in bids])
+
+
+def wanted_in_own_bands(wage: float, _floor: float, bids: Sequence[EmployerHoursBid]) -> List[float]:
+    """The hours each bid wants at `wage` where each bid's hours are spread over its own band (own_band.py)."""
+    return own_band.wanted_in_own_bands(wage, bids)
+
+
+NEXT_LOWER_CAP = (clearing.supply_target, wanted_below_the_next_cap)      # (the wage hours offered meet hours wanted at, hours wanted by bid)
+OWN_BANDS = (own_band.supply_target, wanted_in_own_bands)
+
+
 def clear_one_at_one_wage(state: MarketState, inputs: YearInputs, trade: str, area: str, bids: Sequence[EmployerHoursBid],
-                          import_costs: ImportCosts) -> Optional[LabourClearing]:
-    """The market of a trade in an area for the year, the state written; None where the area has no outside option."""
+                          import_costs: ImportCosts, demand=NEXT_LOWER_CAP) -> Optional[LabourClearing]:
+    """The market of a trade in an area for the year, the state written; None where the area has no outside option.
+    `demand` is how the bids are read as hours wanted at a wage (`NEXT_LOWER_CAP`, `OWN_BANDS`)."""
+    supply_target, wanted_of_bids = demand
     spec = inputs.trades[trade]
     own_floor = wage_floor(inputs, area, spec.fatality_risk_per_year)
     if own_floor is None:
@@ -45,13 +61,13 @@ def clear_one_at_one_wage(state: MarketState, inputs: YearInputs, trade: str, ar
     fetched = import_costs.supply(area, trade) if bids else None
     imported, fetched_share = fetched if fetched is not None else (None, 0.0)
     ceiling = short_run_ceiling(long_run, floor, spec.training_years, bids, imported, fetched_share)
-    goal = min(clearing.supply_target(floor, hours_sold, bids), ceiling) if bids else floor
+    goal = min(supply_target(floor, hours_sold, bids), ceiling) if bids else floor
     wage = symmetric_wage(state.wages.get(area, {}).get(trade), goal, floor, ceiling)
     offered = hours_sold(wage)
     ordered = sorted(bids, key=lambda bid: (bid.employer, bid.maximum_wage, bid.hours))
     employers = [bid.employer for bid in ordered]
     caps = [bid.maximum_wage for bid in ordered]
-    wanted_by_bid = wanted_at_wage(wage, min(floor, wage), caps, [bid.hours for bid in ordered])     # a wage still climbing to its floor is the wage paid
+    wanted_by_bid = wanted_of_bids(wage, min(floor, wage), ordered)     # a wage still climbing to its floor is the wage paid
     wanted, standing = ranks_of(employers, caps, wanted_by_bid)
     hired = {employer: 0.0 for employer in wanted}
     hired.update(by_employer(employers, hires_at_wage(offered, wanted_by_bid)))
@@ -65,7 +81,12 @@ def clear_one_at_one_wage(state: MarketState, inputs: YearInputs, trade: str, ar
                           hours_held=held, demand=tuple((bid.maximum_wage, bid.hours) for bid in bids))
 
 
-def clear_all_at_one_wage(state: MarketState, inputs: YearInputs) -> Sequence[LabourClearing]:
+def clear_all_at_one_wage_in_own_bands(state: MarketState, inputs: YearInputs) -> Sequence[LabourClearing]:
+    """`clear_all_at_one_wage` with each bid's hours spread over its own band."""
+    return clear_all_at_one_wage(state, inputs, OWN_BANDS)
+
+
+def clear_all_at_one_wage(state: MarketState, inputs: YearInputs, demand=NEXT_LOWER_CAP) -> Sequence[LabourClearing]:
     """Every market of the year in sorted (trade, area) order: the markets with a bid and those with workers."""
     bids_by_market: Dict[Tuple[str, str], List[EmployerHoursBid]] = {}
     for bid in inputs.bids:
@@ -75,6 +96,6 @@ def clear_all_at_one_wage(state: MarketState, inputs: YearInputs) -> Sequence[La
     for area, by_trade in state.workers.items():
         markets.update((trade, area) for trade, bands in by_trade.items() if sum(bands) > 0.0 and trade in inputs.trades)
     import_costs = ImportCosts(state, inputs)
-    cleared = [clear_one_at_one_wage(state, inputs, trade, area, bids_by_market.get((trade, area), []), import_costs)
+    cleared = [clear_one_at_one_wage(state, inputs, trade, area, bids_by_market.get((trade, area), []), import_costs, demand)
                for trade, area in sorted(markets)]
     return [each for each in cleared if each is not None]

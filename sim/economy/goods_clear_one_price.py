@@ -20,7 +20,7 @@ from .types import QUOTE_LOWEST_UNFILLED_ASK, Bid, Fill, Offer, Pairing, Quote
 PRICE_SOLVE_STEPS = 60      # a numerical bound: halvings of the bracket the clearing price is searched in
 LOWEST_SHARE_OF_BRACKET_TOP = 1e-9   # a numerical bound: the bracket goes no lower than this share of its top (a pile many times its
                                      # target puts the bottom at nothing, which has no logarithm)
-BID_TOP_RESOLUTION = 1e-9            # a numerical bound: a bid that ends within this share of the price the search found ends at it
+BID_TOP_RESOLUTION = 1e-9            # a numerical bound: a bid that ends, or an offer that starts, within this share of the price the search found does so at it
 
 
 def supply_at(price: float, curves, posted: Sequence[Offer]) -> float:
@@ -156,7 +156,7 @@ def at_one_price(context, good: str, area: str, last_price, bids: list, offers: 
         price = top
     offers = posted + [curve.offer_at(price) for curve in curves]
     result = goods_market.clear_at_price(bids, offers, good, area, context.setup.currency_id, price, last_price, buyers,
-                                         at_a_bid_top=top is not None)
+                                         at_a_bid_top=top is not None, marginal_within=BID_TOP_RESOLUTION)
     if result.quantity > 0.0:
         return offers, dataclasses.replace(result, pairing=pairing_of(result.fills))
     return offers, dataclasses.replace(result, quote=quote_moved(untraded_quote(buyers.bids, curves, posted), last_price, context.untraded_quote_step))

@@ -31,5 +31,6 @@ def sloped_bids(bids: Iterable) -> List[EmployerHoursBid]:
             continue
         hours = bid.hours / BID_TRANCHES
         for factor in wage_factors:
-            tranches.append(EmployerHoursBid(bid.employer, bid.trade, bid.area, hours, bid.maximum_wage * factor))
+            tranches.append(EmployerHoursBid(bid.employer, bid.trade, bid.area, hours, bid.maximum_wage * factor,
+                                             bid.maximum_wage * 0.5 * BID_VALUE_SPREAD / BID_TRANCHES))
     return tranches

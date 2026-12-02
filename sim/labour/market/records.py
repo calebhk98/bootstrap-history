@@ -34,12 +34,15 @@ class EmployerHoursBid:
     """An employer's demand for hours of one trade in one area.
 
     `maximum_wage` is the most an hour is worth to the employer: above it the employer hires nothing.
-    Employers with a higher maximum are filled first and draw hours from lower ones."""
+    Employers with a higher maximum are filled first and draw hours from lower ones.
+    `worth_half_width` is how far either side of `maximum_wage` the worth of the bid's hours is spread evenly (a tranche
+    of a sloped bid covers its own band); zero for hours all worth the maximum. Read by `own_band`."""
     employer: str
     trade: TradeId
     area: AreaId
     hours: float
     maximum_wage: float
+    worth_half_width: float = 0.0
 
 
 @dataclasses.dataclass(frozen=True)

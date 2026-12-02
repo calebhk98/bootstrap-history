@@ -83,6 +83,23 @@ def remember_defaults(remembered: Mapping[AgentId, float], defaults: Iterable[De
     return {agent: loss for agent, loss in sorted(kept.items()) if loss > 1e-9}
 
 
+def fades_when_a_loan_falls_due() -> bool:
+    """Remembered losses fade only in a year some loan falls due (the year's collection is where they are aged)."""
+    return False
+
+
+def fades_every_year() -> bool:
+    """Remembered losses fade every year, a loan due or not: one loan of a rounding error's size falling due does not
+    change what every borrower's past default is remembered as."""
+    return True
+
+
+def remembered_with_none_due(remembered: Mapping[AgentId, float], fades: bool) -> Dict[AgentId, float]:
+    """The remembered losses after a year in which no loan fell due: faded by the year's share where `fades`, else as
+    they were."""
+    return remember_defaults(remembered, ()) if fades else dict(remembered)
+
+
 def losses_by_lender(defaults: Iterable[Default]) -> Dict[AgentId, float]:
     lost: Dict[AgentId, float] = {}
     for default in defaults:

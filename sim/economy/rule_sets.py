@@ -9,11 +9,11 @@ from typing import Callable, Dict
 
 import numpy as np
 
-from sim.labour.api import clear_labour_at_one_wage, clear_labour_by_search
+from sim.labour.api import clear_labour_at_one_wage, clear_labour_at_one_wage_in_own_bands, clear_labour_by_search
 
-from . import (basket_counted, close_pack, coin_cost, durable_stock, goods_clear_one_price, goods_good_clear, goods_respend_year, households_store,
-               input_orders_after_hiring, input_worth, labour_ask_floor, labour_demand, land_bid, market_memory_offers,
-               making_cost_alone, merchant_expectations, merchant_route_shares, merchant_stuck_stock, merchant_volume_news, merchant_wage_loans, need_mix_prices, opening_issuer_coin,
+from . import (basket_counted, close_pack, coin_cost, credit_claims, durable_stock, entry, goods_clear_one_price, goods_good_clear, goods_respend_year, households_store,
+               input_orders_after_hiring, input_worth, labour_ask_floor, labour_demand, land_bid, lender_ask, market_memory_offers,
+               making_cost_alone, merchant_expectations, merchant_route_shares, merchant_stuck_stock, merchant_volume_news, merchant_wage_loans, need_mix_prices, opening_issuer_coin, opening_purse,
                opening_recipe_shares, outside_option_step, plot_hours_value, plot_means, plot_plan, plot_spare, price_step,
                rate_step, servant_hours_counted, spin_up_coin, spin_up_migration, spin_up_seats, spin_up_stop, spin_up_trim, spin_up_valued, stock_supply,
                unkept_goods)
@@ -52,6 +52,10 @@ class RuleSet:
     plot_return_for_hours_kept: Callable  # (priced needs, plot options, fertility, a worker's hours, people a worker keeps, hectares an hour takes by recipe,
                                           #  hectares held a worker, the state's share by good, hours the plot takes a worker) -> the return the hours kept are read from
     opening_issuer_coin: Callable   # (setup, the opening's record, its view) -> the coin the money's issuer opens holding
+    opening_purse_for_grown_floors: Callable     # (extra spending by cohort) -> the extra the purses are struck with (opening_purse.py)
+    owners_restake_gated: Callable       # () -> whether an owner restakes only where the run pays after the plant's recovery (entry.py)
+    default_memory_fades_with_none_due: Callable     # () -> whether remembered defaults fade in a year no loan falls due (credit_claims.py)
+    lender_asks: Callable            # (funds offers) -> the offers as the credit market reads their asks (lender_ask.py)
     durable_gap_wear_paces: Callable   # () -> how many times the share of a durable that wears in a year a household may close of the gap
                                        #  to the stock it wants (durable_stock.gap_share); infinite: the declared share alone
     durables_kept_while_used: Callable   # () -> whether all a household holds of a durable it uses stays in use, out of the store it sells from (durable_stock.stock_in_use)
@@ -136,6 +140,10 @@ RULE_SETS: Dict[str, RuleSet] = {
                     servant_hours_counted_on=servant_hours_counted.as_planned,
                     plot_return_for_hours_kept=plot_hours_value.return_of_the_next_hour,
                     opening_issuer_coin=opening_issuer_coin.nothing,
+                    opening_purse_for_grown_floors=opening_purse.held_for_grown_floors,
+                    owners_restake_gated=entry.restake_where_the_plant_is_recovered,
+                    default_memory_fades_with_none_due=credit_claims.fades_when_a_loan_falls_due,
+                    lender_asks=lender_ask.asks_as_made,
                     durable_gap_wear_paces=durable_stock.unpaced,
                     durables_kept_while_used=durable_stock.sold_when_spare,
                     outside_option_stepped=outside_option_step.as_priced,
@@ -164,7 +172,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                     store_gap_share=households_store.the_gap_beyond_a_band),
     CLEARING: RuleSet(sales_the_plan_holds_to=hold_to_stock_alone,
                       expected_sales_after_close=unkept_goods.expected_sales_by_takings_where_unkept,
-                      producer_labour_bids=schedule_bids_with_coin_cost, labour_clearing=clear_labour_at_one_wage,
+                      producer_labour_bids=schedule_bids_with_coin_cost, labour_clearing=clear_labour_at_one_wage_in_own_bands,
                       goods_clearing=goods_clear_one_price.clear_good_at_one_price, goods_respend=no_respend,
                       close_constants=close_pack.constants_array_for_clearing, coin_charge=coin_cost.charge_at_the_going_rate,
                       merchant_volumes=merchant_volume_news.delivered_and_unmet,
@@ -184,6 +192,10 @@ RULE_SETS: Dict[str, RuleSet] = {
                       servant_hours_counted_on=servant_hours_counted.as_served,
                       plot_return_for_hours_kept=plot_hours_value.return_keeping_what_the_plot_grows,
                       opening_issuer_coin=opening_issuer_coin.the_mints_wage_bill,
+                      opening_purse_for_grown_floors=opening_purse.none_for_grown_floors,
+                      owners_restake_gated=entry.restake_where_the_plant_is_recovered,
+                      default_memory_fades_with_none_due=credit_claims.fades_every_year,
+                      lender_asks=lender_ask.asks_a_hair_apart_made_level,
                       durable_gap_wear_paces=durable_stock.one_wear_pace,
                       durables_kept_while_used=durable_stock.kept_while_used,
                       outside_option_stepped=outside_option_step.within_a_years_move,
@@ -198,7 +210,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                       years_price_move=price_step.from_next_to_nothing,
                       bid_quote_remembered=market_memory_offers.bid_quote_within_a_years_move,
                       input_top_reckoned_alone=input_worth.reckoned_alone,
-                      input_coin_split=input_orders_after_hiring.spare_by_worth,
+                      input_coin_split=input_orders_after_hiring.spare_within_worth,
                       recipe_shares_of_a_good=opening_recipe_shares.shared_by_cost,
                       plot_keeps_its_plant=plot_means.plant_kept_as_tools_are,
                       plot_keeps_what_it_makes_beside=plot_spare.kept_and_offered,

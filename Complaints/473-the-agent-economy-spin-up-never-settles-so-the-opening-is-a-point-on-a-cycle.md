@@ -3179,3 +3179,119 @@ Mexica to declare `millet_kg` in `unsupplied_basket_goods`. That is a small edit
 which has none of the rules that let an England on wheat open; gating millet now would open the game's England
 hungry. The gate waits for `clearing` to be the game's set (slow suite and openings rebuilt), or for the opening's
 two rules of Update 53 to be given to both sets.
+
+## Update 55: twins a rounding error apart, and six rules where the last digit decided (five mended, one tried); the opening's purse; what year one rejects (branch economy-rests-with-clearing-rules)
+
+Round nine began by reading the headline instrument again, which Update 54 had not:
+`python3 sim/simulator.py spin-up-trace --civ england_1300 --rules clearing --convergence --twin`, on the committed
+data and on the trial tree (millet gated in a pinned checkout). On both, a twin whose households open with coin a
+rounding error more is several per cent away within a decade, and a twin a twentieth richer does not come back.
+Everything below follows from asking where that first difference is made.
+
+**How each one was found.** `probes/twin_probe_rules.py england_1300 1e-9 <out.jsonl> <first years> <trimmed years>`
+steps two economies side by side and writes, per year, every leaf of the record that differs. The first year whose
+largest difference leaves rounding size names a rule; one of the new probes then prints that rule's inputs in both
+twins (`labour_twin_probe.py`, `schedule_probe.py`, `land_bid_probe.py`, `market_margin_probe.py`,
+`producer_twin_probe.py`, `transfer_log_probe.py`, all in `Complaints/reports/473-handoff/probes/`). Two things about
+reading the detail files: lists (loan requests, the bids of a kept market) are compared by position, so one
+rounding-size entry in one twin shifts every later row and reads as thousands of differences that are not there; and
+`revenue_history/0` is the newest year, since one year is kept.
+
+**What they have in common.** Every one is a tie the rules make themselves, read by a comparison that needs one side
+to win. Two figures are worked out alike and so agree but for the last digit, or an agent at the margin is priced at
+exactly its own cost, and then a whole block of hours, coin or sales goes to whichever side the digit favours. None is
+an accident of the data. A rule that shares at the margin has to treat "equal" as a band, not as a point.
+
+1. **Hours shared among employers** (`labour_clearing`, now `clear_labour_at_one_wage_in_own_bands`,
+   `sim/labour/market/own_band.py`). A bid is cut into tranches at fixed factors of its cap, and the clearing spread
+   each cap's hours down to the next lower cap of any bid in the market. Under `room_for_hours_within_the_coin` the
+   last slice of every producer bound by its coin is worth exactly last year's wage, so two employers' tranches fall
+   on the same caps, the wage sits among them, and the one a digit higher wanted its whole tranche while the other
+   wanted a part. Now each tranche carries its own band (`EmployerHoursBid.worth_half_width`, set where the tranches
+   are made) and wants the hours worth at least the wage, whatever any other bid is; the tranches of one bid join into
+   one straight fall centred on its cap. Tests: `test_labour_own_band`.
+2. **A producer's coin split over its input orders** (`input_coin_split`, now
+   `input_orders_after_hiring.spare_within_worth`). All the spare coin went to the orders, so a producer short of an
+   input by a rounding error set aside everything it held and one short of nothing set aside nothing; the bid for land
+   is made from what is left. An order is now given no more than it can cost at its top.
+3. **Sellers at the clearing price** (`goods_market.clear_at_price(marginal_within=...)`). Households offer their
+   plough animals at a reservation that is the price the search then finds, and the breeders' supply curves offer at
+   that price too. Cheapest sells first and equal reservations share; a household a digit under the price sold all it
+   offered before any breeder sold one. Offers within a hair of the price are now one marginal group, the same
+   allowance the price already makes for a bid's top.
+4. **Past defaults faded only in a year some loan fell due** (`default_memory_fades_with_none_due`,
+   `credit_claims.fades_every_year`). A working-capital request of a rounding error's size became a loan of that size,
+   and that loan falling due decided whether every borrower's remembered default faded that year.
+5. **Lenders whose asks differ in the last digit** (`lender_asks`, `lender_ask.asks_a_hair_apart_made_level`). The
+   credit kernel lends cheapest ask first and shares pro rata among equal asks. Cohorts whose asks are worked out alike
+   differed in the last digit, and which of them lent, and bore a default, went by it. Asks are read on a grid a
+   hair wide.
+6. **Owners who refund a producer short of working coin** (`owners_restake_gated`): tried, not kept. The stake is the
+   whole shortfall where the run pays after its plant's recovery at the going rate and nothing where it does not, and
+   a producer at the margin sells at its own full cost, so its return is the rate to the last digit. Dropping the
+   test (`entry.restake_the_working_coin_short`; the coin target is already scaled by the workplaces that pay) removed
+   the jump and made the interest rate double in a single late year on the committed data
+   (`probes/saved_rows_replay.py` on three checkouts that differ in that entry alone, read with the `rate` of each
+   year's row). Both sets keep the test. The smooth form, a stake in proportion to the share of workplaces whose
+   return beats the rate, is not built.
+
+With the five kept, the twins stay at rounding size through the third year where they had parted in the second.
+They still part: after the first visible difference the median difference grows several-fold a year for about five
+years and levels off at a few per cent. Still seen in the detail files: the owners' stake of item 6, and an expansion
+loan asked for where the return after the expansion beats the rate and not otherwise (`close_kernel.py`, the
+`REQUEST_EXPAND` branch, the same shape). Whether the
+growth after that is more ties or the first years' slump carrying a difference along is not known; forking the twins
+late (`probes/late_twin_probe.py`) answers it and has not been re-run.
+
+**The opening's purse.** The opening struck each household whose plot grows part of its floors a purse several times
+its coin income (`opening_own.OwnPlots.resting_orders`, `opening_resting.resting_household_purse`): the opening's
+orders charge a grown floor to the budget and cut it from the bids afterwards, so the budget had to be that much
+larger. The year's orders do not charge a grown floor at all (`households_orders.goods_orders`, `grown_units`), so in
+year one those households spent their income and a ninth of that purse on the market, and went on doing so for
+decades: the coin drained to producers and the wage and the price level about doubled over the hidden years with the
+coin stock fixed (`probes/purse_probe.py <tree> england_1300 clearing 0,1,2,5,10,20`). `opening_purse_for_grown_floors`
+(`opening_purse.none_for_grown_floors`) strikes the purse the yearly rule rests at; the opening's orders are unchanged.
+The money struck falls to under a third, and a seventy-year replay ends with the wage and the price level where they
+opened (`probes/saved_rows_replay.py`, `read_saved_rows.py`).
+
+**What the purse had hidden: year one rejects the opening's sales.** With households spending what they earn, hired
+hours fall by more than a quarter in the second year on the trial tree and take about two decades to return; on the
+committed data the price level falls by a third over a dozen years and comes back over thirty. The cause is measured
+(`probes/year0_earnings_probe.py <tree> england_1300 clearing 0`, `probes/producer_close_probe.py`): the opening sizes
+household income on owners receiving the margin between every recipe's planned sales and its variable cost, and in
+year one producers as a whole earn nothing. The planned sales are not made:
+- wheat sells about a third of its planned value (mills open holding flour, Update 45's finding, still true);
+- herd recipes plan the sale of every joint product at its share of the herd's cost, and most of that is not bought;
+- oxen, mules, carts, stone blocks, brick and wooden tools sell next to nothing in year one: they are bought as plant
+  and as plot means, which open seeded;
+- and over the run the mix itself moves (`spin-up-trace --stages`, "output by good at the opening prices"): flour and
+  bread fall to a fraction, milk and cheese rise many-fold with the herds built in the plough-team swing, firewood
+  takes coal's place and Noric steel triples.
+So the opening is a plan at cost prices for a mix the years do not keep, and its property income is the margin of
+that plan. This is not mended. The producers' side of the coin is related and also not mended: the close pays out
+seven tenths of average earnings unless a quarter of the coin beyond what it keeps is more
+(`close_kernel.py`, `K_DIVIDEND`, `K_EXCESS_PAYOUT`), so a producer rests holding coin beyond its target in
+proportion to what it earns, and the opening gives it the target alone. That is worth setting only once the earnings
+the opening assumes are the ones the years make.
+
+**Readings** (`spin-up-trace --civ england_1300 --rules clearing --stages --ensemble 8 --jobs 3`, read with
+`probes/ensemble_medians.py`), with the purse and rules 1 to 5. On both trees the same count of members pass as
+before the round, and no member has any unmet food. On the committed data every median gap is the same or smaller
+(the stock gap about a third of what it was, the rate's about half); one member's interest rate nearly doubles in a
+single year and another's moves by several times the tolerance. On the trial tree the rate, hours, stock and
+price-level medians are smaller, the prices median is larger, and every miss is a price: Noric steel's, with cooked
+meals' beside it in two members.
+
+**The rate's spike, read and not yet mended.** In the year it happens the coin held by households, producers and the
+state does not move (the saved rows of a replay, coin by holder); the remembered rate moves half-way
+(`rate_step.toward_the_cleared_rate`) to a cleared rate about three times the usual one, which is where the credit
+market's ceiling stands (`capital_market.RATE_CEILING_SHARE` of the opening rate, plus expected inflation). So in one
+year the loans asked for at any rate under the ceiling were more than the households' spare coin, which is small now
+that they hold what they earn, and a market with a little lent in it repriced all capital. The remembered rate
+should move by the share of the credit outstanding that the year struck anew, which `RATE_SHARE_MOVED_PER_YEAR`'s
+own `retire` names; that is the next change.
+
+**A check that fails and is not this round's.** `python3 -m sim.tests` fails `opening_wage_anchor` (the hours a coin
+metal costs differ between civilisations by a hair more than the test allows) with the same figures as the quick
+tier gave before this round's changes. Which commit brought it in has not been traced; the Noric steel recipe drawn
+to bar in Update 54 is the first place to look.

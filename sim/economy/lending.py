@@ -29,14 +29,15 @@ from .merchant_table import MerchantTable
 from .rates import own_rate
 
 
-def service(record, money: str, year: int, bondage_years: float = 0.0) -> Dict[str, float]:
-    """The year's payments (`_collect`), then every lender's loss rate ages by the year's losses."""
-    received = _collect(record, money, year, bondage_years)
+def service(record, money: str, year: int, bondage_years: float = 0.0, memory_fades_with_none_due: bool = False) -> Dict[str, float]:
+    """The year's payments (`_collect`), then every lender's loss rate ages by the year's losses.
+    `memory_fades_with_none_due` is `credit_claims.fades_every_year` or `fades_when_a_loan_falls_due`."""
+    received = _collect(record, money, year, bondage_years, memory_fades_with_none_due)
     loss_memory.age(record, money, year)
     return received
 
 
-def _collect(record, money: str, year: int, bondage_years: float) -> Dict[str, float]:
+def _collect(record, money: str, year: int, bondage_years: float, memory_fades_with_none_due: bool = False) -> Dict[str, float]:
     """Collect the year's payments at its end, after sales, from loans made in earlier years (a borrower's
     first payment falls due a year after it borrowed). Books the defaults: a lender's loss, a defaulter's
     record, a merchant's staked capital after what it repaid or was freed of. Returns the interest each
@@ -44,6 +45,7 @@ def _collect(record, money: str, year: int, bondage_years: float) -> Dict[str, f
     store = record.credit.contracts.loan_store
     serving = credit_service.due_rows(store, year, list(record.capital_markets.banks))
     if not len(serving):
+        record.credit.remembered_defaults = credit_claims.remembered_with_none_due(record.credit.remembered_defaults, memory_fades_with_none_due)
         return bank_service.service_deposits(record, money, year)
     borrowers = list(dict.fromkeys(store.agent_name(number) for number in store.table.borrower[serving].tolist()))
     cash = dict(zip(borrowers, record.book.balances_at(record.book.rows_of(borrowers), money).tolist()))
@@ -78,7 +80,7 @@ def expected_inflation_of(record) -> float:
     return sum(max(0.0, each) * inflation for each, inflation in zip(held, expected)) / people
 
 
-def lend_working_capital(setup, record, view) -> None:
+def lend_working_capital(setup, record, view, asks=lender_ask.asks_as_made) -> None:
     """Strike the producers' working-capital loans before the year's plans, so the cash is there to plan with.
     Each is dated to the last close, which makes its one payment fall due at this year's end, out of the sales
     its runs bring. Lenders are the households' cash above their targets; the other requests wait for the
@@ -103,7 +105,7 @@ def lend_working_capital(setup, record, view) -> None:
                   land_yield=record.credit.land_yield, public_premium=record.credit.public_premium))
               for cohort_id, amount in spare.items()]
     clearing = credit.clear_with_cause(
-        asked, offers, money, record.memory.rates.get(money), credit_claims.principal_by_borrower(record.credit.loans),
+        asked, asks(offers), money, record.memory.rates.get(money), credit_claims.principal_by_borrower(record.credit.loans),
         credit_claims.arrears_history(record.credit.loans, record.credit.remembered_defaults), year=view.year - 1,
         clearing="working_capital",
         rate_ceiling=capital_market.RATE_CEILING_SHARE * setup.opening_rate,

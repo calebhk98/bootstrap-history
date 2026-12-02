@@ -202,7 +202,7 @@ def _open(setup: EconomySetup, replacement: float, plans=None, start=None) -> Tu
     _stock_producers_with_inputs(setup, record)
     _open_merchants(setup, record, priced_goods, final_by_tile)
     carriage_fleet_book.endow(setup, record, carriage, priced_goods, final_by_tile)
-    _strike_opening_cash(setup, record, view, own.extra)
+    _strike_opening_cash(setup, record, view, rule_sets.of(setup).opening_purse_for_grown_floors(own.extra))
     sold_per_worker = opening_own.sold_hours_per_worker(
         own.sold_total(), math.fsum(cohort.working_people for cohort in record.cohorts.values()), setup.working_hours_per_year)
     sold_by_area = opening_placement.sold_hours_per_worker_by_area(

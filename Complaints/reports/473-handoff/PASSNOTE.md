@@ -799,7 +799,7 @@ of nothing or a bid with no ceiling. The next links, in order:
    committed with the `unsupplied_basket_goods` entries `simulator.py validate` asks for; the millet entry's own
    yield and hours for Han (the research note); and only then the needs (section 6o's item 1) and the rest of 6o.
 
-## 6q. Where it stands after Update 54 (read this first)
+## 6q. Where it stands after Update 54 (history; section 6r replaces its order)
 
 **The trial tree.** Millet is still open in the committed data. To run England on wheat, pin a checkout and change
 the `millet_kg` entry's own `"requires_node": null` to `"fud_seed_drill"` in `data/production/95_staple_grains.json`
@@ -857,6 +857,49 @@ level on implements (no wind-down on wheat, but worse on every median), remember
 still stands for a household with no plot. The work households do for themselves (hand grinding among it) takes nearly as many
 hours as all hired work; how much is grinding was not measured. A market's remembered price weighs a trade against what buyers wanted, so a lasting shortage does not
 price itself out (taking the weighing away is in `tried/`, and why it failed in Update 54).
+
+## 6r. Where it stands after Update 55 (read this first)
+
+**The twin test is the instrument now.** `spin-up-trace --civ england_1300 --rules clearing --convergence --twin`
+shows twins a rounding error apart parting within a decade on both trees. To find the rule that does it:
+```
+TWIN_RULES=clearing TWIN_DETAIL_YEARS=24 PYTHONPATH=<pinned tree> python3 probes/twin_probe_rules.py england_1300 1e-9 <out.jsonl> 10 10
+python3 probes/show_twin.py <out.jsonl> 6 10        # per year: how many leaves differ and by how much
+```
+then read `<out.jsonl>.detail<year>.json` for the first year whose largest difference leaves rounding size, and the
+year before it. Filter out `credit/loan_requests` and `goods/curves` (lists compared by position: one rounding-size
+entry shifts every later row). Two economies in one process hold as much as two games, so run it beside one other
+game at most. The probes that then print one rule's inputs in both twins are named in Update 55.
+
+**What every case had in common.** A tie the rules make themselves (two figures worked out alike, or an agent at the
+margin priced at its own cost) read by a comparison that needs a winner. Look for: a group formed by exact equality
+(`==` on a price, a cap, an ask), `if x > y` where x and y are equal by construction at the margin, and an early
+return that skips a yearly step when a list is empty. Five are mended behind `RuleSet` fields (Update 55 lists them
+with their tests); one more was tried and is back on the old rule (`owners_restake_gated`: dropping the test doubled
+the interest rate in a year).
+
+**Order of work.**
+1. The rest of the ties, with the twin probe: the owners' stake as a share (the share of a producer's workplaces
+   whose return after recovery beats the rate, `cost.share_working` on revenue against full cost, in
+   `entry_kernels.restake_amounts`); the expansion request in `close_kernel.py` (`REQUEST_EXPAND`: asked in full where
+   the return after the expansion beats the rate), which wants the same treatment. Then run `probes/late_twin_probe.py`
+   to learn whether twins forked late in the trimmed stage still part: if they do not, what is left is the first
+   years' slump carrying a difference, and item 2 is the cure.
+2. The opening's sales (Update 55, "what the purse had hidden"). Start from
+   `probes/year0_earnings_probe.py <tree> england_1300 clearing 0`: it lists by recipe what the opening planned to
+   sell against what year one sold. In the order of what is lost: mills that open holding flour (so wheat is not
+   bought), the joint products of herds priced at a share of the herd's cost that nobody pays, plant and plot means
+   (oxen, mules, carts, stone, brick) that have no buyer in the year the stock is seeded. The opening's property
+   income is the margin of that plan, so household demand is sized on income that does not arrive. Mend the sizes
+   first, then give producers the coin their close rests at (`producer_close_probe.py`).
+3. Noric steel: every near miss on the trial tree is its price (over a third of the watched spending). Its spikes in
+   household buying are still untraced (Update 54's last section). The failing `opening_wage_anchor` check belongs here.
+4. Section 6q's list from its item 3 on (Rome, Han, the Norse lands, the plough-team swing, millet's gate, the switch).
+
+**Left as found.** The opening still solves its orders with the larger purse (only the coin struck changed). A
+household whose plot frees more than the drawdown limit of its income spends less than its income at the opening
+(`OwnPlots.in_kind`) and its whole income in the year. Lenders' asks are set on a grid a hair wide; borrowers' ceilings
+are not, since none was seen tied.
 
 ## 7. What to do first
 

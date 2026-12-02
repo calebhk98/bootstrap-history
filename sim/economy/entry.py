@@ -85,6 +85,19 @@ def entrant_loan(plant_value: float, owner_stake: float) -> float:
     return max(0.0, min(plant_value, ENTRANT_DEBT_PER_STAKE * max(0.0, owner_stake)))
 
 
+def restake_where_the_plant_is_recovered() -> bool:
+    """An owner restakes only a producer whose run pays after its plant's recovery at the going rate."""
+    return True
+
+
+def restake_the_working_coin_short() -> bool:
+    """An owner restakes whatever working coin its producer is short of. Under the clearing set that coin is already the
+    coin of the workplaces that pay (the close scales it by their share), so no second test stands on it: a producer
+    at the margin, whose price is its own full cost, is not staked in full or not at all by its last digit. No rule
+    set uses it: England's interest rate doubled in a year with it (Complaints/473, Update 55)."""
+    return False
+
+
 def restake(shortfall: float, owner_cash: float, pays: bool) -> float:
     """What an owner puts back into its producer: up to the working cash it lacks, from the same share
     of the owner's cash a founder stakes, and only when the producer's runs pay."""

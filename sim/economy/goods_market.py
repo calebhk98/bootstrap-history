@@ -140,19 +140,29 @@ def clear_at_one_price(bids: Sequence[Bid], offers: Sequence[Offer], good: GoodI
     return _traded_at(bids, wants, eligible, supply, good, area, currency, price)
 
 
+def reservation_at_the_price(reservation: float, price: float, within: float) -> float:
+    """`price` for a reservation within `within` (a share of the price) of it, else the reservation."""
+    return price if abs(reservation - price) <= within * price else reservation
+
+
 def clear_at_price(bids: Sequence[Bid], offers: Sequence[Offer], good: GoodId, area: AreaId, currency: CurrencyId,
-                   price: float, last_price: Optional[float], buyers: Optional[Buyers] = None, at_a_bid_top: bool = False) -> ClearingResult:
+                   price: float, last_price: Optional[float], buyers: Optional[Buyers] = None, at_a_bid_top: bool = False,
+                   marginal_within: float = 0.0) -> ClearingResult:
     """Trade one market for one year at a price given to it: each buyer's want at that price against the offers whose
     reservation it meets. The side that is short is served in full; buyers that cannot all be served go short by priority
     tier, sellers that cannot all sell do so lowest reservation first and the marginal group pro rata. Nothing trades
     where no offer takes the price, nothing is wanted at it, or what is on offer is float residue. `at_a_bid_top` says
     the price is the most some bid pays (the wants step down just above it): the buyers are then served what they would
-    still take a hair above the price first, and the bids that end at the price share the rest."""
+    still take a hair above the price first, and the bids that end at the price share the rest. An offer whose
+    reservation is within `marginal_within` (a share of the price) of the price is offered at the price itself: the
+    price a search finds stops a last digit to one side of the reservation it found, and the sellers there are one
+    marginal group whichever side that is."""
     if buyers is None:
         buyers = Buyers(bids, last_price)
     bids = buyers.bids
     eligible = [(reservation, offer) for reservation, offer in
-                ((buyers.at_least_minimum(offer.reservation_price), offer) for offer in in_clearing_order(offers)) if reservation <= price]
+                ((reservation_at_the_price(buyers.at_least_minimum(offer.reservation_price), price, marginal_within), offer)
+                 for offer in in_clearing_order(offers)) if reservation <= price]
     supply = math.fsum(offer.quantity for _reservation, offer in eligible)
     wants = buyers.schedule.each_at(price)
     wanted = math.fsum(wants)

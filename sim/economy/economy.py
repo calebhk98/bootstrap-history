@@ -215,7 +215,7 @@ class Economy:
         titles_moves.apply(record, inputs.title_moves)
         tax_farming.run_auctions(setup, record, inputs.farmed_forms, record.memory.rates[setup.currency_id])
         title_sales_year.run(setup, record, record.credit.public_premium, record.memory.rates.get(money))
-        lending.lend_working_capital(setup, record, view)
+        lending.lend_working_capital(setup, record, view, rule_sets.of(setup).lender_asks)
         plans = plan_year.plans_of(setup, record, view, arrays, money)
         labour_bids = LabourBidTable()
         rule_sets.of(setup).producer_labour_bids(setup, record, view, plans, labour_bids)
@@ -310,7 +310,7 @@ class Economy:
         arrays = self._year_arrays = arrays.sync(setup, record, close_view)      # the memory is read once for entry and the restake
         open_entrants(setup, record, close_view, self.area_map, ledger.unmet_demand, self.carriage,
                       standing_block(ledger, inputs.standing_bids), arrays)
-        restake_owners(setup, record, close_view, arrays)
+        restake_owners(setup, record, close_view, arrays, gated=rule_sets.of(setup).owners_restake_gated())
         extraction = sites.extraction_by_tile(record, setup)
         close_idle_producers(setup, record)
         self._leave_what_plots_did_not_sell(close_view)
@@ -432,7 +432,8 @@ class Economy:
     def _service_loans(self, year: int) -> Dict[str, float]:
         """Payments due at the year's end, out of the year's sales: before carriage, taxes and the owners'
         dividends, since a lender is paid ahead of them."""
-        return lending.service(self.record, self.setup.currency_id, year, self.setup.debt_bondage_years)
+        return lending.service(self.record, self.setup.currency_id, year, self.setup.debt_bondage_years,
+                               rule_sets.of(self.setup).default_memory_fades_with_none_due())
 
     def _lend(self, funds, view, order_book, ledger, pledged=None, credit_asks=()) -> Dict[str, float]:
         """New loans from savings. A producer that borrowed to build bids for its plant goods, a household
@@ -451,6 +452,7 @@ class Economy:
             return {}
         debt = credit_claims.principal_by_borrower(record.credit.loans)
         offered = credit_lines.hold_reserve(funds, record.capital_markets.banks)     # the reserve is held out of every lender's offer
+        offered = rule_sets.of(setup).lender_asks(offered)
         clearing = credit.clear_with_cause(requests, offered, money, record.memory.rates.get(money), debt,
                                            credit_claims.arrears_history(record.credit.loans, record.credit.remembered_defaults),
                                            year=view.year,

@@ -117,5 +117,34 @@ class ThePriceIsABidsTop(unittest.TestCase):
         self.assertAlmostEqual(bought(result, "edge:mint"), 100.0)
 
 
+class SellersAHairApartAtThePrice(unittest.TestCase):
+    """Two sellers whose reservations differ in the last digit, both at the price the market clears at, with less
+    wanted than they offer together."""
+    def setUp(self):
+        self.bids = [fixed_bid("household:buyer", 300.0)]
+        self.offers = [offer("household:seller", 400.0, PRICE * (1.0 - 1e-13)), offer("producer:breeder", 400.0, PRICE)]
+
+    def test_with_no_hair_given_the_one_a_digit_cheaper_sells_first(self):
+        result = clear_at_price(self.bids, self.offers, GOOD, AREA, MONEY, PRICE, None)
+        self.assertAlmostEqual(sold(result, "household:seller"), 300.0)
+        self.assertAlmostEqual(sold(result, "producer:breeder"), 0.0)
+
+    def test_within_the_hair_they_are_one_marginal_group_and_share_the_sales(self):
+        result = clear_at_price(self.bids, self.offers, GOOD, AREA, MONEY, PRICE, None, marginal_within=1e-9)
+        self.assertAlmostEqual(sold(result, "household:seller"), 150.0)
+        self.assertAlmostEqual(sold(result, "producer:breeder"), 150.0)
+
+    def test_a_reservation_a_hair_over_the_price_still_takes_it(self):
+        offers = [offer("household:seller", 400.0, PRICE * (1.0 + 1e-13)), offer("producer:breeder", 400.0, PRICE)]
+        result = clear_at_price(self.bids, offers, GOOD, AREA, MONEY, PRICE, None, marginal_within=1e-9)
+        self.assertAlmostEqual(sold(result, "household:seller"), 150.0)
+
+    def test_a_seller_clearly_cheaper_still_sells_first(self):
+        offers = [offer("household:seller", 200.0, 0.9 * PRICE), offer("producer:breeder", 400.0, PRICE)]
+        result = clear_at_price(self.bids, offers, GOOD, AREA, MONEY, PRICE, None, marginal_within=1e-9)
+        self.assertAlmostEqual(sold(result, "household:seller"), 200.0)
+        self.assertAlmostEqual(sold(result, "producer:breeder"), 100.0)
+
+
 if __name__ == "__main__":
     unittest.main()

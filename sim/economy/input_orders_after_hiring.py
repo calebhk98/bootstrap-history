@@ -72,6 +72,21 @@ def spare_by_worth(values: np.ndarray, worth_above: np.ndarray, owner: np.ndarra
     return values * covered[owner] + spare[owner] * np.where(room[owner] > 0.0, by_worth, by_value)
 
 
+def spare_within_worth(values: np.ndarray, worth_above: np.ndarray, owner: np.ndarray, coin_of_owner: np.ndarray) -> np.ndarray:
+    """`spare_by_worth` where no order is given more than it can cost at its top (its cost and its `worth_above`): the
+    coin left over covers each order's headroom, cut alike where it is short of the owner's headroom, and what no
+    order can use stays out of the budgets. An order of next to nothing so takes next to nothing of the coin. Where
+    none of an owner's orders has any headroom the coin left over goes by value, as in `spare_by_worth`."""
+    coin = np.maximum(0.0, coin_of_owner)
+    cost = np.bincount(owner, weights=values, minlength=len(coin))
+    covered = np.divide(coin, cost, out=np.ones_like(coin), where=cost > coin)
+    spare = np.maximum(0.0, coin - cost)
+    room = np.bincount(owner, weights=worth_above, minlength=len(coin))
+    reached = np.minimum(1.0, np.divide(spare, room, out=np.zeros_like(coin), where=room > 0.0))
+    by_value = np.divide(values, cost[owner], out=np.zeros_like(values), where=cost[owner] > 0.0)
+    return values * covered[owner] + np.where(room[owner] > 0.0, worth_above * reached[owner], spare[owner] * by_value)
+
+
 def leave_as_planned(_setup, _record, _view, _plans, _ledger, _split=spare_by_value) -> None:
     """The search rule set's orders stay as the plan made them."""
 

@@ -22,13 +22,13 @@ class Book:
         self.transfers.append(transfer)
 
 
-def restaked(metal_price):
+def restaked(metal_price, gated=True):
     """The transfers the owner makes to a smelter short of 100 in cash when a rate of five in a hundred is asked."""
     producer = farmer(recipe_id="smelt", owner="lord", cash_target=100.0)
     record = types.SimpleNamespace(producers={"f1": producer}, book=Book({"lord": 1000.0}))
     setup = types.SimpleNamespace(currency_id="coin", recipes={"smelt": SMELT})
     view = View({**PRICES, "metal": metal_price}, WAGES, rate=0.05)
-    restake_owners(setup, record, view)
+    restake_owners(setup, record, view, gated=gated)
     return record.book.transfers
 
 
@@ -38,6 +38,17 @@ class RestakeOwners(unittest.TestCase):
 
     def test_a_run_that_pays_only_before_the_plants_wear_is_not(self):
         self.assertEqual(restaked(5.0), [])      # return on capital 0.054 beats 0.05, after recovery 0.028 does not
+
+    def test_without_the_gate_the_working_coin_short_is_restaked_whatever_the_plant_earns(self):
+        self.assertEqual([(each.payee, each.amount) for each in restaked(5.0, gated=False)], [("f1", 100.0)])
+
+
+class TheGateByRuleSet(unittest.TestCase):
+    def test_both_sets_keep_the_gate_and_the_rule_without_it_says_so(self):
+        from sim.economy import entry, rule_sets
+        self.assertTrue(rule_sets.RULE_SETS[rule_sets.SEARCH].owners_restake_gated())
+        self.assertTrue(rule_sets.RULE_SETS[rule_sets.CLEARING].owners_restake_gated())
+        self.assertFalse(entry.restake_the_working_coin_short())
 
 
 if __name__ == "__main__":
