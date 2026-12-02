@@ -3330,12 +3330,26 @@ Noric steel's price by a hair; on the trial tree more than half pass where a qua
 prices gap is under the tolerance for the first time there. On the trial tree a little unmet food returns in some
 members, well under a hundredth of the need.
 
-**The expansion request as a share is built and switched off** (`close_kernel.py`, `K_EXPAND_BY_SHARE`;
-`close_kernel_cost.share_of_growth_that_pays`, test `test_expansion_share`). It is the late fork's first tie, above.
-To read it: set `constants[K_EXPAND_BY_SHARE] = 1.0` in `close_pack.constants_array_for_clearing` in a pinned
-checkout, run the late twin probe and both ensembles. With it on, a row is flagged for its price share whenever it
-has growth to ask for, not only where its return beats the rate, so time a year too
-(`spin-up-trace --stages` prints the seconds).
+**The expansion request as a share is built, read once and left off** (`close_kernel.py`, `K_EXPAND_BY_SHARE`;
+`close_kernel_cost.share_of_growth_that_pays`, test `test_expansion_share`). Switched on in a pinned checkout
+(`constants[K_EXPAND_BY_SHARE] = 1.0` in `close_pack.constants_array_for_clearing`) and read on a late fork beside
+the committed set: the committed set's largest difference in the two years after the fork is small, and with the
+expansion by share one leaf differs by most of its size in the first year, with the median no better later. So it
+makes a jump of its own that was not traced (with it on, every producer with growth to ask for is flagged for a
+price share and asks for some), and the tie it was built for no longer shows first once the stake and the rate are
+mended. It has had no ensemble.
+
+**Where the twins stand at the end of the round** (`probes/late_twin_probe.py` on the trial tree at the last commit).
+In the first two years after a late fork the largest difference is hundreds of times smaller than it was before the
+stake and the rate rules, and the median a tenth. After that the median still grows by about half again a year, and
+a dozen years on it is where it was before: a few tenths of a per cent, heading for the few per cent at which twins
+from the opening level off. The size it levels off at is the size of the yearly gaps the ensembles measure. So what
+is left is not one more tie: the settled economy has a slow mode that carries any difference up to the size of its
+own yearly wobble and no further. Twins will end within the tolerance of each other when that wobble is gone, and the
+wobble is mostly Noric steel (every miss on both trees). The next instrument is a late fork with one rule's speed
+changed at a time (how fast capacity follows the runs worked, how fast expected sales follow sales, how fast a
+durable's stock closes its gap), read for the yearly growth of the median difference: the rule whose slowing brings
+that growth under one is the mode.
 
 **A check that fails and is not this round's.** `python3 -m sim.tests` fails `opening_wage_anchor` (the hours a coin
 metal costs differ between civilisations by a hair more than the test allows) with the same figures as the quick
