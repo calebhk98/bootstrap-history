@@ -92,7 +92,7 @@ def short_of_cash(seed):
     return setup, record, view, area_map
 
 
-def stakes(setup, record, view, arrays):
+def stakes(setup, record, view, arrays, gated=True):
     """The transfers `restake_owners` makes, in order."""
     made = []
     original = record.book.transfer
@@ -108,7 +108,7 @@ def stakes(setup, record, view, arrays):
         original_posting(book, steps, rule)
     entry_year.post_in_order = recording_steps
     try:
-        entry_year.restake_owners(setup, record, view, arrays)
+        entry_year.restake_owners(setup, record, view, arrays, gated=gated)
     finally:
         entry_year.post_in_order = original_posting
     return made
@@ -142,6 +142,20 @@ class RestakeOverArrays(unittest.TestCase):
             made_any += bool(old)
         self.assertGreaterEqual(compared, 7)
         self.assertGreaterEqual(made_any, 5)
+
+    def test_by_share_the_stakes_equal_the_producer_by_producer_stakes(self):
+        from sim.economy import entry
+        made_any = 0
+        for seed in range(6):
+            setup, record, view, area_map = short_of_cash(seed)
+            other_setup, other_record, other_view, _map = short_of_cash(seed)
+            new = stakes(setup, record, view, YearArrays.build(setup, record, area_map, view), gated=entry.RESTAKE_BY_SHARE)
+            old = stakes(other_setup, other_record, other_view, None, gated=entry.RESTAKE_BY_SHARE)
+            self.assertEqual([each[:2] for each in new], [each[:2] for each in old])
+            for (_payer, _payee, amount), (_other_payer, _other_payee, wanted) in zip(new, old):
+                self.assertTrue(close(amount, wanted), (amount, wanted))
+            made_any += bool(old)
+        self.assertGreaterEqual(made_any, 4)
 
     def test_an_owner_never_stakes_more_than_its_cash(self):
         setup, record, view, area_map = short_of_cash(1)

@@ -22,9 +22,9 @@ from .entry_spare import idle_runs
 from .entrant_rent import site_rent_per_run
 from .entry_tables import EntryTables
 from .entry_trial import reachable_capacity, trial_entry_plans
-from .entry import (ENTRANT_OWNER_STAKE_SHARE, EntryPlan, UnmetDemand, entrant_loan, entry_plans, gap_beyond_spare,
-                    producers_to_close, restake)
-from .producers import kept_output_prices, live_input_prices, live_input_prices_at, live_wages, live_wages_at
+from .entry import (ENTRANT_OWNER_STAKE_SHARE, RESTAKE_BY_SHARE, RESTAKE_WHOLE_OR_NOT, EntryPlan, UnmetDemand, entrant_loan, entry_plans,
+                    full_cost_at_the_rate, gap_beyond_spare, producers_to_close, restake)
+from .producers import COST_SPREAD_WITHIN_PRODUCER, kept_output_prices, live_input_prices, live_input_prices_at, live_wages, live_wages_at, share_working
 from .producers_close import working_capital_target
 from .market_memory import market_key
 from .setup import recipe_tile_key
@@ -220,7 +220,12 @@ def restake_owners(setup, record, view, arrays=None, gated: bool = True) -> None
         inputs, wages = reads[key]
         earning = unit_cost.return_after_recovery(recipe, kept_output_prices(producer, recipe, view) or {}, inputs, wages, rate,
                                                   producer.land_rent_per_run)
-        pays = not gated or (earning is not None and earning > rate)
+        pays = gated != RESTAKE_WHOLE_OR_NOT or (earning is not None and earning > rate)
+        if gated == RESTAKE_BY_SHARE:
+            revenue = unit_cost.revenue_per_run(recipe, kept_output_prices(producer, recipe, view) or {})
+            full_cost = full_cost_at_the_rate(unit_cost.variable_cost_per_run(recipe, inputs, wages, producer.land_rent_per_run),
+                                              unit_cost.capital_charge_per_run(recipe, inputs, wages, rate), rate)
+            shortfall *= share_working(revenue, full_cost) if math.isfinite(full_cost) else 0.0
         if producer.owner not in budget:
             budget[producer.owner] = ENTRANT_OWNER_STAKE_SHARE * max(0.0, record.book.balance(producer.owner, money))
         amount = min(restake(shortfall, record.book.balance(producer.owner, money), pays), budget[producer.owner])
@@ -251,7 +256,7 @@ def _restake_over_arrays(setup, record, view, arrays, money: str, rate: float, g
         columns.recipe_row, columns.tile_row, shortfall, columns.land_rent_per_run, columns.expected_prices, owner_of, owner_cash,
         matrices.slot_goods, matrices.inputs, matrices.outputs, arrays.revenue_outputs, matrices.plant_goods, matrices.labour_hours,
         matrices.plant_labour_hours, matrices.plant_life_years, memory.price, memory.offered, memory.wage,
-        arrays.area_index.of_good_tile, float(rate), ENTRANT_OWNER_STAKE_SHARE, arrays.tools, gated)
+        arrays.area_index.of_good_tile, float(rate), ENTRANT_OWNER_STAKE_SHARE, arrays.tools, int(gated), COST_SPREAD_WITHIN_PRODUCER)
     post_in_order(record.book, [([Transfer(owner_names[row], ids[row], money, float(amounts[row]), "owner's stake")], ())
                                 for row in np.nonzero(amounts > 0.0)[0]], RULE_SINGLE)
     return True

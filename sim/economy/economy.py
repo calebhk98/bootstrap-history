@@ -4,6 +4,7 @@
 `step(inputs)` runs a year and returns what the engine reads back.
 """
 import dataclasses
+import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, Mapping, Optional, Tuple
 
@@ -435,6 +436,12 @@ class Economy:
         return lending.service(self.record, self.setup.currency_id, year, self.setup.debt_bondage_years,
                                rule_sets.of(self.setup).default_memory_fades_with_none_due())
 
+    def _owned_of_producers(self) -> float:
+        """What the cohorts own of producers, as their last close recorded it (the share wealth the spending rule reads)."""
+        store = table_of(self.record.cohorts)
+        held = store.floats("share_wealth", store.order())
+        return math.fsum(each for each in held if each == each and each > 0.0)
+
     def _lend(self, funds, view, order_book, ledger, pledged=None, credit_asks=()) -> Dict[str, float]:
         """New loans from savings. A producer that borrowed to build bids for its plant goods, a household
         for its floors; a merchant's cargo is bought from its enlarged cash (merchant_orders follows)."""
@@ -469,7 +476,9 @@ class Economy:
         for loan in every_loan:
             record.credit.note_lent(loan)
         if clearing.cause is None and clearing.rate is not None:
-            record.memory.set_rate(money, rule_sets.of(setup).rate_remembered(record.memory.rates.get(money), clearing.rate))      # a year in which nothing cleared leaves the rate
+            record.memory.set_rate(money, rule_sets.of(setup).rate_remembered(     # a year in which nothing cleared leaves the rate
+                record.memory.rates.get(money), clearing.rate, struck=math.fsum(loan.principal for loan in every_loan),
+                owed_before=math.fsum(debt.values()), owned=self._owned_of_producers()))
         rate = record.memory.rates[money]       # the opening sets one
         # a plant request lenders left unmet is offered to the savers as shares (the money they raise is plant like a loan's)
         raised = shares.raise_equity(record, money, unmet, funds, every_loan, rate, shares.rate_floor_of(setup),

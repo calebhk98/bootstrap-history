@@ -39,6 +39,21 @@ class RestakeOwners(unittest.TestCase):
     def test_a_run_that_pays_only_before_the_plants_wear_is_not(self):
         self.assertEqual(restaked(5.0), [])      # return on capital 0.054 beats 0.05, after recovery 0.028 does not
 
+    def test_by_share_a_run_far_above_its_full_cost_is_restaked_nearly_whole_and_one_far_under_it_hardly_at_all(self):
+        from sim.economy import entry
+        well_paid = restaked(80.0, gated=entry.RESTAKE_BY_SHARE)[0].amount
+        self.assertGreater(well_paid, 99.0)
+        poorly = restaked(1.0, gated=entry.RESTAKE_BY_SHARE)
+        self.assertLess(sum(each.amount for each in poorly), 1.0)
+
+    def test_by_share_the_stake_moves_a_little_when_the_price_moves_a_little(self):
+        from sim.economy import entry
+        below = sum(each.amount for each in restaked(6.0, gated=entry.RESTAKE_BY_SHARE))
+        above = sum(each.amount for each in restaked(6.0 * (1.0 + 1e-9), gated=entry.RESTAKE_BY_SHARE))
+        self.assertAlmostEqual(below, above, places=4)
+        self.assertGreater(below, 0.0)
+        self.assertLess(below, 100.0)
+
     def test_without_the_gate_the_working_coin_short_is_restaked_whatever_the_plant_earns(self):
         self.assertEqual([(each.payee, each.amount) for each in restaked(5.0, gated=False)], [("f1", 100.0)])
 

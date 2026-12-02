@@ -35,7 +35,7 @@ class RuleSet:
     coin_charge: Callable           # (setup, view) -> the share of what a run pays in advance that its coin costs (coin_cost.py)
     merchant_volumes: Callable      # (deliveries by market, (market, unmet demand) pairs) -> the volume of each market merchants learn
     input_orders_after_hiring: Callable   # (setup, record, view, the year's plans, the ledger): the plans' input orders re-sized once the hours are hired
-    rate_remembered: Callable       # (the rate remembered, None for none; the rate the year's lending cleared at) -> the rate the economy remembers
+    rate_remembered: Callable       # (the rate remembered, None for none; the rate the year's lending cleared at; struck=, owed_before=: principal) -> the rate the economy remembers
     merchant_stock_offered_where_it_stands: Callable   # (units of a stock held for a route, the share of its tile's carriage plan that is crewed, the room at its destinations) -> units offered where they stand
     merchant_cash_for_new_cargo: Callable   # (a merchant's cash, the coin carrying the stock it keeps for routes will cost, what it expects to sell the stock it holds for) -> the cash that buys new cargo
     merchant_crewed_share_of_stocks: Callable   # (the stocks a merchant holds for routes, the share of its carriage plan crewed by tile, () -> the crew hours each stock needs by crew key, the hours it hired by crew key) -> the share of each stock its crew can carry (merchant_stuck_stock.py)
@@ -177,7 +177,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                       close_constants=close_pack.constants_array_for_clearing, coin_charge=coin_cost.charge_at_the_going_rate,
                       merchant_volumes=merchant_volume_news.delivered_and_unmet,
                       input_orders_after_hiring=input_orders_after_hiring.resize_to_hired_hours,
-                      rate_remembered=rate_step.toward_the_cleared_rate,
+                      rate_remembered=rate_step.by_the_share_struck_anew,
                       merchant_stock_offered_where_it_stands=merchant_stuck_stock.part_it_cannot_carry,
                       merchant_cash_for_new_cargo=merchant_stuck_stock.spread_over_the_turn,
                       merchant_crewed_share_of_stocks=merchant_stuck_stock.by_the_hours_the_stocks_need,

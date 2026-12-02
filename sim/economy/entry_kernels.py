@@ -21,7 +21,7 @@ import numpy as np
 
 from sim.jit import njit
 
-from .close_kernel_cost import capital_charge
+from .close_kernel_cost import capital_charge, share_working
 from .entry_wear_kernel import wear_bill
 from .grid_wear import covered_inputs_at
 from .year_arrays_costs import KERNEL, bill_goods, bill_hours, price_in, recovery_factor
@@ -375,11 +375,46 @@ def pays_after_recovery(recipe, tile, rent, held_expected, slot_goods, inputs, o
 
 
 @njit(**KERNEL)
+def share_after_recovery(recipe, tile, rent, held_expected, slot_goods, inputs, outputs, revenue_outputs, plant_goods, labour_hours, plant_labour_hours,
+                         plant_life, price, offered, wage, area_of, rate, tools, spread):
+    """The share of workplaces (costs log-normal with `spread`) whose run pays after recovery at `rate`: `share_working` of the
+    revenue `pays_after_recovery` reads against `entry.full_cost_at_the_rate` (the variable cost, the interest on it and the
+    plant's charge). None of them where the run cannot be priced or employs nothing."""
+    held_none = np.full(slot_goods.shape[1], np.nan)
+    inputs_bill = covered_inputs_at(recipe, tile, held_none, slot_goods, inputs, tools, labour_hours, np.ones((1, labour_hours.shape[1])), wage,
+                                    price, area_of, np.empty(tools.bid_goods.shape[1]))
+    variable = inputs_bill + bill_hours(labour_hours[recipe], wage, tile) + rent
+    plant = bill_goods(plant_goods[recipe], price, area_of, tile) + bill_hours(plant_labour_hours[recipe], wage, tile)
+    employed = plant + variable
+    if not np.isfinite(employed) or employed <= 0.0:
+        return 0.0
+    revenue = 0.0
+    for slot in range(slot_goods.shape[1]):
+        good = slot_goods[recipe, slot]
+        if good == NO_SLOT:
+            break
+        if outputs[recipe, good] > 0.0:
+            found = held_expected[slot]
+            if np.isnan(found):
+                found = price_in(offered, area_of, good, tile)
+            if not np.isnan(found):
+                revenue += revenue_outputs[recipe, good] * found
+    if plant == 0.0:
+        charge = 0.0
+    elif plant_life[recipe] <= 0.0:
+        charge = plant
+    else:
+        charge = plant * recovery_factor(rate, plant_life[recipe])
+    return share_working(revenue, variable * (1.0 + rate) + charge, spread)
+
+
+@njit(**KERNEL)
 def restake_amounts(recipe_row, tile_row, shortfall, rent, held_expected, owner_of, owner_cash, slot_goods, inputs, outputs,
                     revenue_outputs, plant_goods, labour_hours, plant_labour_hours, plant_life, price, offered, wage, area_of, rate, stake_share, tools,
-                    gated=True):
+                    gated=1, spread=0.0):
     """What each producer row is restaked with (zero for the rows without a shortfall, `shortfall` <= 0), in row order:
-    `entry.restake` (the shortfall, from the stake share of the owner's cash now, only where the run pays after recovery when `gated`), not
+    `entry.restake` (the shortfall, from the stake share of the owner's cash now; `gated` 1: only where the run pays after recovery,
+    2: the share of the shortfall that `share_after_recovery` gives, 0: untested), not
     above the owner's budget, which is the stake share of the cash it held when its first producer came up and is spent down.
     `owner_cash` (by owner) is spent as the stakes are made, and is written to."""
     amounts = np.zeros(len(shortfall))
@@ -390,10 +425,15 @@ def restake_amounts(recipe_row, tile_row, shortfall, rent, held_expected, owner_
         owner = owner_of[row]
         if np.isnan(budget[owner]):
             budget[owner] = stake_share * max(0.0, owner_cash[owner])
-        if gated and not pays_after_recovery(recipe_row[row], tile_row[row], rent[row], held_expected[row], slot_goods, inputs, outputs,
-                                             revenue_outputs, plant_goods, labour_hours, plant_labour_hours, plant_life, price, offered, wage, area_of, rate, tools):
+        if gated == 1 and not pays_after_recovery(recipe_row[row], tile_row[row], rent[row], held_expected[row], slot_goods, inputs, outputs,
+                                                  revenue_outputs, plant_goods, labour_hours, plant_labour_hours, plant_life, price, offered, wage, area_of, rate, tools):
             continue
-        amount = min(min(shortfall[row], stake_share * max(0.0, owner_cash[owner])), budget[owner])
+        short = shortfall[row]
+        if gated == 2:
+            short = short * share_after_recovery(recipe_row[row], tile_row[row], rent[row], held_expected[row], slot_goods, inputs, outputs,
+                                                 revenue_outputs, plant_goods, labour_hours, plant_labour_hours, plant_life, price, offered, wage, area_of,
+                                                 rate, tools, spread)
+        amount = min(min(short, stake_share * max(0.0, owner_cash[owner])), budget[owner])
         if amount > 0.0:
             budget[owner] -= amount
             owner_cash[owner] -= amount

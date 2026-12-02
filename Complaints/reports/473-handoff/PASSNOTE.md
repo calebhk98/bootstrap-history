@@ -879,10 +879,11 @@ with their tests); one more was tried and is back on the old rule (`owners_resta
 the interest rate in a year).
 
 **Order of work.**
-1. The rest of the ties, with the twin probe: the owners' stake as a share (the share of a producer's workplaces
-   whose return after recovery beats the rate, `cost.share_working` on revenue against full cost, in
-   `entry_kernels.restake_amounts`); the expansion request in `close_kernel.py` (`REQUEST_EXPAND`: asked in full where
-   the return after the expansion beats the rate), which wants the same treatment. Then run `probes/late_twin_probe.py`
+1. The rest of the ties, with the twin probe: the owners' stake as a share is built and switched off
+   (`entry.restake_by_the_share_that_recovers_the_plant`; set `owners_restake_gated` to it in a pinned checkout and
+   read the twin probe and both ensembles, watching the rate); the expansion request in `close_kernel.py`
+   (`REQUEST_EXPAND`: asked in full where the return after the expansion beats the rate) wants the same treatment.
+   Then run `probes/late_twin_probe.py`
    to learn whether twins forked late in the trimmed stage still part: if they do not, what is left is the first
    years' slump carrying a difference, and item 2 is the cure.
 2. The opening's sales (Update 55, "what the purse had hidden"). Start from
@@ -892,8 +893,10 @@ the interest rate in a year).
    (oxen, mules, carts, stone, brick) that have no buyer in the year the stock is seeded. The opening's property
    income is the margin of that plan, so household demand is sized on income that does not arrive. Mend the sizes
    first, then give producers the coin their close rests at (`producer_close_probe.py`).
-3. Noric steel: every near miss on the trial tree is its price (over a third of the watched spending). Its spikes in
+3. Noric steel: every miss on both trees is now its price (over a third of the watched spending). Its spikes in
    household buying are still untraced (Update 54's last section). The failing `opening_wage_anchor` check belongs here.
+   The interest rate no longer moves late in a run (Update 55, `rate_step.by_the_share_struck_anew`); what should move
+   it when little is lent is the owners' own required return, which nothing feeds into the remembered rate yet.
 4. Section 6q's list from its item 3 on (Rome, Han, the Norse lands, the plough-team swing, millet's gate, the switch).
 
 **Left as found.** The opening still solves its orders with the larger purse (only the coin struck changed). A

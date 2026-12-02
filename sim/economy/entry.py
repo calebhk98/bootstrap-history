@@ -85,17 +85,33 @@ def entrant_loan(plant_value: float, owner_stake: float) -> float:
     return max(0.0, min(plant_value, ENTRANT_DEBT_PER_STAKE * max(0.0, owner_stake)))
 
 
-def restake_where_the_plant_is_recovered() -> bool:
+RESTAKE_WHOLE_OR_NOT, RESTAKE_UNTESTED, RESTAKE_BY_SHARE = 1, 0, 2      # how the test on the plant's recovery is applied
+
+
+def restake_where_the_plant_is_recovered() -> int:
     """An owner restakes only a producer whose run pays after its plant's recovery at the going rate."""
-    return True
+    return RESTAKE_WHOLE_OR_NOT
 
 
-def restake_the_working_coin_short() -> bool:
+def restake_by_the_share_that_recovers_the_plant() -> int:
+    """An owner restakes the share of the working coin short that the producer's workplaces recovering their plant at
+    the going rate are of all of them (`share_recovering_the_plant`): a producer at the margin, which sells at its own
+    full cost, is restaked about half and not all or nothing by its last digit."""
+    return RESTAKE_BY_SHARE
+
+
+def full_cost_at_the_rate(variable_cost_per_run: float, capital_charge_per_run: float, rate: float) -> float:
+    """What a run's revenue must reach for `unit_cost.return_after_recovery` to beat `rate`: its variable cost, the
+    interest on that, and the plant's charge."""
+    return variable_cost_per_run * (1.0 + rate) + capital_charge_per_run
+
+
+def restake_the_working_coin_short() -> int:
     """An owner restakes whatever working coin its producer is short of. Under the clearing set that coin is already the
     coin of the workplaces that pay (the close scales it by their share), so no second test stands on it: a producer
     at the margin, whose price is its own full cost, is not staked in full or not at all by its last digit. No rule
     set uses it: England's interest rate doubled in a year with it (Complaints/473, Update 55)."""
-    return False
+    return RESTAKE_UNTESTED
 
 
 def restake(shortfall: float, owner_cash: float, pays: bool) -> float:

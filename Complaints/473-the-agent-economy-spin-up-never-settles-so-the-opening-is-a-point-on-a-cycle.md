@@ -3282,14 +3282,31 @@ single year and another's moves by several times the tolerance. On the trial tre
 price-level medians are smaller, the prices median is larger, and every miss is a price: Noric steel's, with cooked
 meals' beside it in two members.
 
-**The rate's spike, read and not yet mended.** In the year it happens the coin held by households, producers and the
-state does not move (the saved rows of a replay, coin by holder); the remembered rate moves half-way
+**The rate's spike, and the rule that ends it.** In the year it happens the coin held by households, producers and
+the state does not move (the saved rows of a replay, coin by holder); the remembered rate moves half-way
 (`rate_step.toward_the_cleared_rate`) to a cleared rate about three times the usual one, which is where the credit
 market's ceiling stands (`capital_market.RATE_CEILING_SHARE` of the opening rate, plus expected inflation). So in one
 year the loans asked for at any rate under the ceiling were more than the households' spare coin, which is small now
-that they hold what they earn, and a market with a little lent in it repriced all capital. The remembered rate
-should move by the share of the credit outstanding that the year struck anew, which `RATE_SHARE_MOVED_PER_YEAR`'s
-own `retire` names; that is the next change.
+that they hold what they earn, and a market with a little lent in it repriced all capital.
+`rate_remembered` is now `rate_step.by_the_share_struck_anew`: the remembered rate moves toward the cleared one by
+the share of the capital employed that the year's loans are (the principal struck, over that, the principal owed
+before it and what the cohorts own of producers). Loans struck earlier hold their rate and owners' capital is charged
+what it was last charged, so this is the rate the capital employed carries on average; it takes the place of the typed
+half (`RATE_SHARE_MOVED_PER_YEAR`, whose `retire` asked for the share of credit struck anew). Two forms were read over
+eight runs. Weighed against the credit outstanding alone, the worst yearly move of the rate on the committed data fell
+to about a seventh, but three members still missed on the rate: little credit is outstanding, so a year's loans are a
+large share of it. Weighed against all capital employed, the rate does not move in the last years of any member on
+either tree, and the mean of the members' worst gaps is the smallest either tree has shown. On the trial tree the same
+count passes and every median is smaller. On the committed data fewer members pass, all on Noric steel's price, by a
+hair in most: the miss the trial tree has had since Update 53 is now the committed data's too.
+What this leaves open: with next to nothing lent the rate stays where the opening put it, so nothing yet moves it
+toward what owners themselves require (their ask, `lender_ask.lowest_ask`) when that changes.
+
+**The owners' stake as a share is built and not switched on** (`entry.restake_by_the_share_that_recovers_the_plant`,
+`entry.full_cost_at_the_rate`, the kernel's `share_after_recovery`; tests in `test_economy_restake_owners` and
+`test_year_speed_equity_arrays`, where the kernel and the producer-by-producer rule agree). It has no reading yet:
+set the clearing set's `owners_restake_gated` to it in a pinned checkout, run the twin probe and both ensembles, and
+watch the interest rate, which the untested stake of item 6 sent up.
 
 **A check that fails and is not this round's.** `python3 -m sim.tests` fails `opening_wage_anchor` (the hours a coin
 metal costs differ between civilisations by a hair more than the test allows) with the same figures as the quick
