@@ -31,7 +31,7 @@ def constants_array() -> np.ndarray:
         firm_finance.DIVIDEND_EARNINGS_RATIO, firm_finance.FULL_PAYOUT_YEARS_OF_REVENUE, firm_finance.DEBT_RESCALING_FACTOR,
         firm_finance.BANKRUPTCY_IDLE_YEARS, firm_finance.CASH_BUFFER_SHARE_OF_COSTS, firm_finance.ARREARS_EPSILON,
         max(0, firm_finance.HISTORY_YEARS - 1), expected_sales.SOLD_OUT_LEFT_SHARE,
-        0.0, 0.0, 0.0, 1.0, 0.0], dtype=np.float64)  # capacity from sales and losses alone; coin on the whole capacity; coin beyond it paid out whole; no charge for tied-up coin
+        0.0, 0.0, 0.0, 1.0, 0.0, 0.0], dtype=np.float64)  # capacity from sales and losses alone; coin on the whole capacity; coin beyond it paid out whole; no charge for tied-up coin; an expansion asked whole or not
 
 
 EXPECTATION_SHARE_MOVED_UNDER_CLEARING = declare(

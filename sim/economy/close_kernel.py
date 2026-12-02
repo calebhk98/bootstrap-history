@@ -24,6 +24,7 @@ K_INERTIA, K_DIVIDEND, K_FULL_PAYOUT, K_RESCALE, K_BANKRUPT_IDLE, K_BUFFER, K_EP
 # the coin a producer holds beyond what it keeps that it pays its owners in a year (1: all of it); K_COIN_CHARGE: how much of
 # the interest on the coin a run ties up counts in the run's cost (coin_cost.py; 0: none).
 K_WORKING_WEIGHT, K_WORKING_SHARE, K_COIN_ON_WORKING, K_EXCESS_PAYOUT, K_COIN_CHARGE = range(18, 23)
+K_EXPAND_BY_SHARE = 23      # above 0: an expansion is asked for by the share of its workplaces that would pay (close_kernel_cost.share_of_growth_that_pays)
 
 STATE_OK, STATE_CRISIS, STATE_ILLIQUID, STATE_INSOLVENT = 0, 1, 2, 3
 REQUEST_NONE, REQUEST_EXPAND, REQUEST_WORKING_CAPITAL = 0, 1, 2
@@ -381,7 +382,8 @@ def close_rows(rows, constants,
                     kept_price = old_exp[slot]
                     scratch[slot] = kept_price if not np.isnan(kept_price) else cost.price_at(offered, area_of, slot_goods[recipe, slot], tile)
                 before = return_after_recovery(q_val, scratch, count, input_now, q_lab, trades, q_plant, q_pl, live, wages, life, rate)
-                if not np.isnan(before) and before > rate:
+                by_share = constants[K_EXPAND_BY_SHARE] > 0.0
+                if not np.isnan(before) and (by_share or before > rate):
                     for slot in range(count):
                         added[row, slot] = growth * q_out[slot] * yield_
                         if not np.isnan(scratch[slot]):
@@ -389,13 +391,20 @@ def close_rows(rows, constants,
                     needs_share[row] = True
                     after = return_after_recovery(q_val, scratch, count, input_now, q_lab, trades, q_plant, q_pl, live, wages, life, rate)
                     yearly = return_on_capital(q_val, scratch, count, input_now, q_lab, trades, q_plant, q_pl, live, wages)
-                    if not (np.isnan(yearly) or np.isnan(after) or after <= rate):
+                    part = 0.0
+                    if not (np.isnan(yearly) or np.isnan(after)):
+                        part = 1.0 if after > rate else 0.0
+                        if by_share:
+                            part = cost.share_of_growth_that_pays(after, rate, variable_now, plant_now, plant_charge, constants[K_SPREAD])
+                            if not part * growth * value > constants[K_EPSILON]:
+                                part = 0.0
+                    if part > 0.0:
                         kind = REQUEST_EXPAND
-                        amount = growth * value
+                        amount = growth * value * part
                         max_rate = cost.earnable_rate(yearly, 1.0)
                         term = life
                         collateral = amount
-                        grown = growth
+                        grown = growth * part
         if kind == REQUEST_NONE:
             paid_now = variable_now
             if math.isfinite(paid_now) and paid_now > 0.0 and revenue_run > paid_now:

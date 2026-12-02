@@ -64,6 +64,19 @@ def share_working(revenue, variable_cost, spread):
 
 
 @njit
+def share_of_growth_that_pays(after, rate, variable, plant, charge, spread):
+    """The share of an expansion's workplaces (costs log-normal with `spread`) whose run pays after the plant's recovery at
+    `rate`, where the typical one returns `after`: `share_working` of the revenue that return means against the run's full
+    cost at the rate (`entry.full_cost_at_the_rate`: the variable cost, the interest on it and the plant's `charge`).
+    About half where the return is the rate, so a producer at the margin asks for part of its growth and not all or
+    none. All or none, by the return against the rate, where the run has no cost to read."""
+    full = variable * (1.0 + rate) + charge
+    if not (full > 0.0) or not math.isfinite(full):
+        return 1.0 if after > rate else 0.0
+    return share_working(full + (after - rate) * (plant + variable), full, spread)
+
+
+@njit
 def band_edge(break_even, input_share, ceiling_multiple):
     share = min(1.0, max(0.0, input_share))
     return break_even * (share + ceiling_multiple * (1.0 - share))

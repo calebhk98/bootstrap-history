@@ -3226,14 +3226,15 @@ an accident of the data. A rule that shares at the margin has to treat "equal" a
    credit kernel lends cheapest ask first and shares pro rata among equal asks. Cohorts whose asks are worked out alike
    differed in the last digit, and which of them lent, and bore a default, went by it. Asks are read on a grid a
    hair wide.
-6. **Owners who refund a producer short of working coin** (`owners_restake_gated`): tried, not kept. The stake is the
+6. **Owners who refund a producer short of working coin** (`owners_restake_gated`): first tried without the test,
+   not kept; then mended as a share, below. The stake is the
    whole shortfall where the run pays after its plant's recovery at the going rate and nothing where it does not, and
    a producer at the margin sells at its own full cost, so its return is the rate to the last digit. Dropping the
    test (`entry.restake_the_working_coin_short`; the coin target is already scaled by the workplaces that pay) removed
    the jump and made the interest rate double in a single late year on the committed data
    (`probes/saved_rows_replay.py` on three checkouts that differ in that entry alone, read with the `rate` of each
-   year's row). Both sets keep the test. The smooth form, a stake in proportion to the share of workplaces whose
-   return beats the rate, is not built.
+   year's row). The smooth form, a stake in proportion to the share of workplaces whose return beats the rate, is
+   what the clearing set now uses (below).
 
 With the five kept, the twins stay at rounding size through the third year where they had parted in the second.
 They still part: after the first visible difference the median difference grows several-fold a year for about five
@@ -3302,11 +3303,39 @@ hair in most: the miss the trial tree has had since Update 53 is now the committ
 What this leaves open: with next to nothing lent the rate stays where the opening put it, so nothing yet moves it
 toward what owners themselves require (their ask, `lender_ask.lowest_ask`) when that changes.
 
-**The owners' stake as a share is built and not switched on** (`entry.restake_by_the_share_that_recovers_the_plant`,
+**Twins forked late part too.** `probes/late_twin_probe.py england_1300 1e-9 <out.jsonl> 10 50 14` (it now takes the
+rule set from `TWIN_RULES`, clearing by default; before it ran the search set whatever was asked) runs one economy
+through the first stage and fifty trimmed years, forks it, and gives one fork's households a rounding error more
+coin. Within two years some leaves differ by nearly their whole size and the median difference is visible; from there
+it grows by about a third a year, where the first years' differences grow several-fold. So the settled economy still
+makes ties of its own, and mending the opening will not by itself bring twins together. What jumps there
+(the probe's detail files for the first two years after the fork): in the year of the fork itself the only real
+differences are three coal producers' `credit/expansion_runs`, a plant's worth of runs in one fork and a rounding
+error in the other, with the coin for them moving between each producer and its tile's owners. That is the
+expansion request of `close_kernel.py` (`REQUEST_EXPAND`): asked in full where the return after the expansion beats
+the rate, and a producer at the margin sells at its full cost, so its return is the rate. A year later the output of
+heat and of cooked meals differs by several per cent, the coal behind them having been built or not. The mend is the
+one the owners' stake got: ask for the share of the growth that the workplaces paying after recovery are of all of
+them (`entry.full_cost_at_the_rate`, `share_working`), which is about half at the margin and moves smoothly.
+
+**The owners' stake as a share** (`owners_restake_gated`, now `entry.restake_by_the_share_that_recovers_the_plant`;
 `entry.full_cost_at_the_rate`, the kernel's `share_after_recovery`; tests in `test_economy_restake_owners` and
-`test_year_speed_equity_arrays`, where the kernel and the producer-by-producer rule agree). It has no reading yet:
-set the clearing set's `owners_restake_gated` to it in a pinned checkout, run the twin probe and both ensembles, and
-watch the interest rate, which the untested stake of item 6 sent up.
+`test_year_speed_equity_arrays`, where the kernel and the producer-by-producer rule agree). The smooth form of item 6:
+an owner restakes the share of the working coin short that the producer's workplaces paying after recovery at the
+going rate are of all of them, `share_working` of the run's revenue against its full cost at the rate. It is about
+half at the margin, nearly all for a run well over its cost and nearly nothing for one well under. With it the twins
+stay at rounding size two years longer and their later differences are about half (the twin probe as above), and over
+eight runs it is the best reading either tree has had: on the committed data all members but one pass, that one on
+Noric steel's price by a hair; on the trial tree more than half pass where a quarter did, and the median of the
+prices gap is under the tolerance for the first time there. On the trial tree a little unmet food returns in some
+members, well under a hundredth of the need.
+
+**The expansion request as a share is built and switched off** (`close_kernel.py`, `K_EXPAND_BY_SHARE`;
+`close_kernel_cost.share_of_growth_that_pays`, test `test_expansion_share`). It is the late fork's first tie, above.
+To read it: set `constants[K_EXPAND_BY_SHARE] = 1.0` in `close_pack.constants_array_for_clearing` in a pinned
+checkout, run the late twin probe and both ensembles. With it on, a row is flagged for its price share whenever it
+has growth to ask for, not only where its return beats the rate, so time a year too
+(`spin-up-trace --stages` prints the seconds).
 
 **A check that fails and is not this round's.** `python3 -m sim.tests` fails `opening_wage_anchor` (the hours a coin
 metal costs differ between civilisations by a hair more than the test allows) with the same figures as the quick

@@ -59,11 +59,11 @@ class RestakeOwners(unittest.TestCase):
 
 
 class TheGateByRuleSet(unittest.TestCase):
-    def test_both_sets_keep_the_gate_and_the_rule_without_it_says_so(self):
+    def test_the_search_set_stakes_whole_or_not_and_the_clearing_set_by_share(self):
         from sim.economy import entry, rule_sets
-        self.assertTrue(rule_sets.RULE_SETS[rule_sets.SEARCH].owners_restake_gated())
-        self.assertTrue(rule_sets.RULE_SETS[rule_sets.CLEARING].owners_restake_gated())
-        self.assertFalse(entry.restake_the_working_coin_short())
+        self.assertEqual(rule_sets.RULE_SETS[rule_sets.SEARCH].owners_restake_gated(), entry.RESTAKE_WHOLE_OR_NOT)
+        self.assertEqual(rule_sets.RULE_SETS[rule_sets.CLEARING].owners_restake_gated(), entry.RESTAKE_BY_SHARE)
+        self.assertEqual(entry.restake_the_working_coin_short(), entry.RESTAKE_UNTESTED)
 
 
 if __name__ == "__main__":

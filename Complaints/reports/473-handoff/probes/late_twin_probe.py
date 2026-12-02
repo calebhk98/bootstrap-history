@@ -84,7 +84,10 @@ def compare(record_a, record_b, detail=None):
 
 started = time.time()
 _tree, _prices, nodes, _wages, _goods = load()
-game = Sim(nodes, [], random.Random(1), events=False, manual=True, civ=load_civ(civ))
+from sim.markets import api as markets_api
+import os
+game = Sim(nodes, [], random.Random(1), events=False, manual=True, civ=load_civ(civ),
+           cfg=markets_api.rule_set_configuration(os.environ.get("TWIN_RULES", "clearing")))
 setup = game.view("agent_opening_setup")()
 economy = economy_api.blank_economy(setup)
 economy_api.begin_spin_up(economy)

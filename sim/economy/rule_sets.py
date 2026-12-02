@@ -53,7 +53,7 @@ class RuleSet:
                                           #  hectares held a worker, the state's share by good, hours the plot takes a worker) -> the return the hours kept are read from
     opening_issuer_coin: Callable   # (setup, the opening's record, its view) -> the coin the money's issuer opens holding
     opening_purse_for_grown_floors: Callable     # (extra spending by cohort) -> the extra the purses are struck with (opening_purse.py)
-    owners_restake_gated: Callable       # () -> whether an owner restakes only where the run pays after the plant's recovery (entry.py)
+    owners_restake_gated: Callable       # () -> how the test that a run pays after its plant's recovery stands on an owner's stake: whole or not, by share, untested (entry.py)
     default_memory_fades_with_none_due: Callable     # () -> whether remembered defaults fade in a year no loan falls due (credit_claims.py)
     lender_asks: Callable            # (funds offers) -> the offers as the credit market reads their asks (lender_ask.py)
     durable_gap_wear_paces: Callable   # () -> how many times the share of a durable that wears in a year a household may close of the gap
@@ -193,7 +193,7 @@ RULE_SETS: Dict[str, RuleSet] = {
                       plot_return_for_hours_kept=plot_hours_value.return_keeping_what_the_plot_grows,
                       opening_issuer_coin=opening_issuer_coin.the_mints_wage_bill,
                       opening_purse_for_grown_floors=opening_purse.none_for_grown_floors,
-                      owners_restake_gated=entry.restake_where_the_plant_is_recovered,
+                      owners_restake_gated=entry.restake_by_the_share_that_recovers_the_plant,
                       default_memory_fades_with_none_due=credit_claims.fades_every_year,
                       lender_asks=lender_ask.asks_a_hair_apart_made_level,
                       durable_gap_wear_paces=durable_stock.one_wear_pace,

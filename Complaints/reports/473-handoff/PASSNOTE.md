@@ -875,17 +875,21 @@ game at most. The probes that then print one rule's inputs in both twins are nam
 margin priced at its own cost) read by a comparison that needs a winner. Look for: a group formed by exact equality
 (`==` on a price, a cap, an ask), `if x > y` where x and y are equal by construction at the margin, and an early
 return that skips a yearly step when a list is empty. Five are mended behind `RuleSet` fields (Update 55 lists them
-with their tests); one more was tried and is back on the old rule (`owners_restake_gated`: dropping the test doubled
-the interest rate in a year).
+with their tests); a sixth, the owners' stake, failed with its test dropped (the interest rate doubled in a year)
+and works as a share. The share of a producer's workplaces that pay (`share_working`) is the device to reach for
+wherever a rule asks "does this run pay": it is about half at the margin and has no jump.
 
 **Order of work.**
-1. The rest of the ties, with the twin probe: the owners' stake as a share is built and switched off
-   (`entry.restake_by_the_share_that_recovers_the_plant`; set `owners_restake_gated` to it in a pinned checkout and
-   read the twin probe and both ensembles, watching the rate); the expansion request in `close_kernel.py`
-   (`REQUEST_EXPAND`: asked in full where the return after the expansion beats the rate) wants the same treatment.
-   Then run `probes/late_twin_probe.py`
-   to learn whether twins forked late in the trimmed stage still part: if they do not, what is left is the first
-   years' slump carrying a difference, and item 2 is the cure.
+1. The rest of the ties, with the twin probe. The owners' stake as a share is in (Update 55: the best reading both
+   trees have had). The expansion request's share form is built and switched off (`K_EXPAND_BY_SHARE`,
+   `close_kernel_cost.share_of_growth_that_pays`): set it to 1.0 in `close_pack.constants_array_for_clearing` in a
+   pinned checkout and read the late twin probe, both ensembles and the seconds a year.
+   Twins forked late in the trimmed stage part too (`probes/late_twin_probe.py england_1300 1e-9 <out.jsonl> 10 50 14`,
+   Update 55): the settled economy makes ties of its own. The first one after the fork is the expansion request
+   (`close_kernel.py`, `REQUEST_EXPAND`): three coal producers at the margin build a plant's worth of runs in one fork
+   and none in the other. Give it the share form the owners' stake has (`entry.full_cost_at_the_rate` with
+   `share_working`, about half at the margin), then run the late probe again and read its first two detail files.
+   Tracing from a late fork is quicker than from the opening, since nothing else is moving.
 2. The opening's sales (Update 55, "what the purse had hidden"). Start from
    `probes/year0_earnings_probe.py <tree> england_1300 clearing 0`: it lists by recipe what the opening planned to
    sell against what year one sold. In the order of what is lost: mills that open holding flour (so wheat is not
